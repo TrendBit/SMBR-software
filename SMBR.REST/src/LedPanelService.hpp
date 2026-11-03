@@ -14,8 +14,8 @@ class LedPanelService : public ILedPanel {
 public:
     explicit LedPanelService(std::shared_ptr<ISystemModule> systemModule);
 
-    std::future<bool> setIntensity(float intensity, int8_t channelNumber) override;
-    std::future<bool> setIntensities(float i0, float i1, float i2, float i3) override;
+    std::future<bool> setIntensity(float intensity, int8_t channelNumber, Source source = Source::Api) override;
+    std::future<bool> setIntensities(float i0, float i1, float i2, float i3, Source source = Source::Api) override;
 
     /**
      * @brief Blinks the requested color and restores the last LED command.

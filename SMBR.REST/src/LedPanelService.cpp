@@ -34,12 +34,16 @@ std::future<bool> LedPanelService::readyTrue() {
     return promise.get_future();
 }
 
-std::future<bool> LedPanelService::setIntensity(float intensity, int8_t channelNumber) {
+std::future<bool> LedPanelService::setIntensity(float intensity, int8_t channelNumber, Source source) {
     if (channelNumber < 0 || channelNumber > 3) {
         throw ArgumentException("LED channel must be between 0 and 3");
     }
 
     std::lock_guard<std::mutex> lock(mutex_);
+    if (identifying_ && source == Source::Api) {
+        throw ConflictException("LED identification is in progress");
+    }
+
     last_[static_cast<size_t>(channelNumber)] = intensity;
     lastKnown_ = true;
 
@@ -51,8 +55,12 @@ std::future<bool> LedPanelService::setIntensity(float intensity, int8_t channelN
     return systemModule_->controlModule()->setIntensity(intensity, channelNumber);
 }
 
-std::future<bool> LedPanelService::setIntensities(float i0, float i1, float i2, float i3) {
+std::future<bool> LedPanelService::setIntensities(float i0, float i1, float i2, float i3, Source source) {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (identifying_ && source == Source::Api) {
+        throw ConflictException("LED identification is in progress");
+    }
+
     last_ = {i0, i1, i2, i3};
     lastKnown_ = true;
 

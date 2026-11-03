@@ -55,6 +55,8 @@ public:
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Intensity set successfully"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_400, "application/json", "Invalid request body")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Invalid request body"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_409, "application/json", "LED identification is in progress")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "setIntensities conflict: LED identification is in progress"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_500, "application/json", "Failed to set intensity")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Failed to set intensity"}}));
     }
@@ -76,6 +78,8 @@ public:
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Intensity set successfully"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_400, "application/json", "Invalid intensity value or channel value")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Invalid intensity value or channel value"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_409, "application/json", "LED identification is in progress")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "setIntensity conflict: LED identification is in progress"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_500, "application/json", "Failed to set intensity")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Failed to set intensity"}}));
     }

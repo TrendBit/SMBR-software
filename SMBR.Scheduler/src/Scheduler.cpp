@@ -147,7 +147,7 @@ static void stopScript(ISystemModule::Ptr systemModule, ILedPanel::Ptr ledPanel)
     };
 
     if (ledPanel) {
-        call(ledPanel->setIntensities(0, 0, 0, 0));
+        call(ledPanel->setIntensities(0, 0, 0, 0, ILedPanel::Source::Recipe));
     } else {
         call(systemModule->controlModule()->setIntensities(0, 0, 0, 0));
     }

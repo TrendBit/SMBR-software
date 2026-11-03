@@ -249,7 +249,7 @@ namespace Scripting {
 
                 std::future <bool> ftr;
                 if (rctx->ledPanel) {
-                    ftr = rctx->ledPanel->setIntensities(input.i1, input.i2, input.i3, input.i4);
+                    ftr = rctx->ledPanel->setIntensities(input.i1, input.i2, input.i3, input.i4, ILedPanel::Source::Recipe);
                 } else {
                     ftr = rctx->module->controlModule()->setIntensities(input.i1, input.i2, input.i3, input.i4);
                 }

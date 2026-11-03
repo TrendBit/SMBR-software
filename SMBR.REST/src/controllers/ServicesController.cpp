@@ -353,6 +353,16 @@ std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> ServicesControll
     });
 }
 
+void ServicesController::showOledMessage(const std::string& message) {
+    try {
+        if (!waitFor(systemModule->sensorModule()->printCustomText(message))) {
+            LWARNING("API") << "OLED display did not accept message: " << message << LE;
+        }
+    } catch (std::exception& e) {
+        LWARNING("API") << "Failed to show message on OLED display: " << e.what() << LE;
+    }
+}
+
 std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> ServicesController::triggerSwUpdate(const std::shared_ptr<IncomingRequest>& request) {
     return process(__FUNCTION__, [&]() -> std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> {
         TempFileGuard tempFile{SWUPDATE_TEMP_UPLOAD_PATH};
@@ -415,6 +425,8 @@ std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> ServicesControll
         if (status != Poco::Net::HTTPResponse::HTTP_OK) {
             throw ArgumentException("SWUpdate rejected the update image (HTTP " + std::to_string(static_cast<int>(status)) + "): " + responseBody.str());
         }
+
+        showOledMessage("SWUpdate in progress...");
 
         auto dto = MessageDto::createShared();
         dto->message = "Update image uploaded. Installation in progress, check /services/swupdate/logs";

@@ -237,6 +237,12 @@ private:
 
     std::vector<std::string> queryServiceLogs(const std::string& unitName, int lineCount);
     void runSystemctlAction(const std::string& unitName, const std::string& action);
+
+    /**
+     * @brief Shows a message on the mini OLED display; failures are only logged.
+     */
+    void showOledMessage(const std::string& message);
+    
     std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> performServiceAction(
         const oatpp::Enum<dto::ServiceEnum>::AsString& service,
         const std::string& systemctlAction,

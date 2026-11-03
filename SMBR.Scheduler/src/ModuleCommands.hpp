@@ -65,9 +65,6 @@ namespace Scripting {
                 input.i4 = l.argAsFloat(3, 0.0, 1.0);
                 return input;
             }
-            std::future <bool> run(IlluminationInput input, ISystemModule::Ptr m){
-                return m->controlModule()->setIntensities(input.i1, input.i2, input.i3, input.i4);
-            }
     };
 
     struct HeaterInput {
@@ -233,8 +230,46 @@ namespace Scripting {
             }
     };
 
+    /**
+     * @brief Illumination command routed through the shared LED panel service.
+     */
+    class IlluminationCommand : public ICommand {
+        public:
+            IlluminationCommand(Block::Ptr block, ParseContext::Ptr pctx)
+                : lineNumber(block->line.lineNumber()) {
+                input = Illumination().parse(block->line);
+            }
+
+            void run(RunContext::Ptr rctx) override {
+                LTRACE("Scheduler") << "Sch run illumination-line-" << lineNumber << LE;
+                rctx->stack->updateTop(lineNumber);
+                if (rctx->module == nullptr){
+                    throw std::runtime_error("Module is null");
+                }
+
+                std::future <bool> ftr;
+                if (rctx->ledPanel) {
+                    ftr = rctx->ledPanel->setIntensities(input.i1, input.i2, input.i3, input.i4);
+                } else {
+                    ftr = rctx->module->controlModule()->setIntensities(input.i1, input.i2, input.i3, input.i4);
+                }
+
+                ftr.wait();
+                if (!ftr.get()) {
+                    throw std::runtime_error("Command failed");
+                }
+            }
+
+            std::string name() const override {
+                return "Illumination-line-" + std::to_string(lineNumber);
+            }
+
+        private:
+            int lineNumber;
+            IlluminationInput input;
+    };
+
     typedef ModuleCommand <Heater, HeaterInput> HeaterCommand;
-    typedef ModuleCommand <Illumination, IlluminationInput> IlluminationCommand;
     typedef ModuleCommand <Mixer, MixerInput> MixerCommand;
     typedef ModuleCommand <Pump, PumpInput> PumpCommand;
     typedef ModuleCommand <Aerator, AeratorInput> AeratorCommand;

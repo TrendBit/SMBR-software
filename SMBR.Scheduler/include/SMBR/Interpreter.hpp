@@ -7,6 +7,7 @@
 #include <stack>
 #include <SMBR/Script.hpp>
 #include <SMBR/ISystemModule.hpp>
+#include <SMBR/ILedPanel.hpp>
 
 
 
@@ -49,11 +50,15 @@ class RunContext {
         typedef std::shared_ptr<RunContext> Ptr;
         Stack::Ptr stack;
         ISystemModule::Ptr module;
+        ILedPanel::Ptr ledPanel;
 
         std::function <bool()> stopCb;
         std::function <void(const std::string &)> printCb;
     public:
-        RunContext(Stack::Ptr stack,  ISystemModule::Ptr module) : stack(stack), module(module) {
+        RunContext(Stack::Ptr stack,
+                   ISystemModule::Ptr module,
+                   ILedPanel::Ptr ledPanel = nullptr)
+            : stack(stack), module(module), ledPanel(ledPanel) {
             
         }
         void checkRunning() {

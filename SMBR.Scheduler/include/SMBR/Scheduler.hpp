@@ -13,6 +13,7 @@
 #include <SMBR/IScheduler.hpp>
 #include <SMBR/Script.hpp>
 #include <SMBR/ISystemModule.hpp>
+#include <SMBR/ILedPanel.hpp>
 #include <SMBR/Interpreter.hpp>
 #include <Poco/Timestamp.h>
 #include <Poco/Thread.h>
@@ -22,7 +23,9 @@ class Scheduler : public IScheduler {
     public:    
         typedef std::shared_ptr <Scheduler> Ptr;
         
-        Scheduler(ISystemModule::Ptr systemModule, std::function<void()> onScriptFinished = {});
+        Scheduler(ISystemModule::Ptr systemModule,
+                  std::function<void()> onScriptFinished = {},
+                  ILedPanel::Ptr ledPanel = nullptr);
         ~Scheduler();
 
         void setScriptFromString(const ScriptInfo & s) override;
@@ -41,6 +44,7 @@ class Scheduler : public IScheduler {
 
         ISystemModule::Ptr systemModule;
         std::function<void()> onScriptFinished;
+        ILedPanel::Ptr ledPanel;
 
         struct ActiveScript {
             typedef std::shared_ptr <ActiveScript> Ptr;

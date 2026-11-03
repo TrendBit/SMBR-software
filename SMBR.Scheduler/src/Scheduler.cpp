@@ -16,8 +16,14 @@
 
 static const int OutputBufferSize = 100;
 
-Scheduler::Scheduler(ISystemModule::Ptr systemModule, std::function<void()> onScriptFinished)
-    : systemModule(systemModule), onScriptFinished(std::move(onScriptFinished)), t("scheduler.bg"), stopped(false) {
+Scheduler::Scheduler(ISystemModule::Ptr systemModule,
+                     std::function<void()> onScriptFinished,
+                     ILedPanel::Ptr ledPanel)
+    : systemModule(systemModule)
+    , onScriptFinished(std::move(onScriptFinished))
+    , ledPanel(std::move(ledPanel))
+    , t("scheduler.bg")
+    , stopped(false) {
     
     bgScriptStarted = false;
     bgScriptStopped = true;
@@ -130,7 +136,7 @@ RuntimeInfo Scheduler::getRuntimeInfo() const {
 }
 
 
-static void stopScript(ISystemModule::Ptr systemModule){
+static void stopScript(ISystemModule::Ptr systemModule, ILedPanel::Ptr ledPanel){
     //stop all modules
     auto call = [](std::future<bool> f){
         try {
@@ -140,7 +146,11 @@ static void stopScript(ISystemModule::Ptr systemModule){
         }
     };
 
-    call(systemModule->controlModule()->setIntensities(0, 0, 0, 0));
+    if (ledPanel) {
+        call(ledPanel->setIntensities(0, 0, 0, 0));
+    } else {
+        call(systemModule->controlModule()->setIntensities(0, 0, 0, 0));
+    }
     call(systemModule->controlModule()->turnOffHeater());
     call(systemModule->controlModule()->stopCuvettePump());
     call(systemModule->controlModule()->stopAerator());
@@ -185,7 +195,7 @@ void Scheduler::run(){
                     //std::cout << "BG [STACK] " << info << std::endl;
                 });
 
-                auto rctx = std::make_shared<RunContext>(stack, systemModule);
+                auto rctx = std::make_shared<RunContext>(stack, systemModule, ledPanel);
                 
                 rctx->stopCb = [&](){
                     if (!bgScriptStarted || bgScriptStopped){
@@ -227,7 +237,7 @@ void Scheduler::run(){
             }
 
             try {
-                stopScript(systemModule);
+                stopScript(systemModule, ledPanel);
             } catch (...){
 
             }

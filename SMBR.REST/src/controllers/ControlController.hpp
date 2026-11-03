@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BaseController.hpp"
+#include "LedPanelService.hpp"
 
 #include "dto/AeratorInfoDto.hpp"
 #include "dto/ChannelEnum.hpp"
@@ -29,7 +30,8 @@
 class ControlController : public SMBRControllerBase {
 public:
     ControlController(const std::shared_ptr<oatpp::web::mime::ContentMappers>& apiContentMappers,
-                      std::shared_ptr<ISystemModule> systemModule);
+                      std::shared_ptr<ISystemModule> systemModule,
+                      std::shared_ptr<LedPanelService> ledPanel);
 
     /**
     * @brief Sets all channels of LED panel to given intensity.
@@ -810,6 +812,7 @@ public:
 private:
     int getChannel(const dto::ChannelEnum& channel);
 
+    std::shared_ptr<LedPanelService> ledPanel_;
 };
 
 #include OATPP_CODEGEN_END(ApiController)

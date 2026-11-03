@@ -11,8 +11,10 @@
 using namespace std::chrono_literals;
 
 ControlController::ControlController(const std::shared_ptr<oatpp::web::mime::ContentMappers>& apiContentMappers,
-                                     std::shared_ptr<ISystemModule> systemModule)
+                                     std::shared_ptr<ISystemModule> systemModule,
+                                     std::shared_ptr<LedPanelService> ledPanel)
     : SMBRControllerBase(apiContentMappers, systemModule)
+    , ledPanel_(std::move(ledPanel))
 {}
 
 std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> ControlController::setIntensities(const oatpp::Object<IntensitiesDto>& body) {
@@ -38,7 +40,7 @@ std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> ControlControlle
         processIntensity(ii2, body->intensity->at(2));
         processIntensity(ii3, body->intensity->at(3));
 
-        return waitFor(systemModule->controlModule()->setIntensities(ii0, ii1, ii2, ii3));
+        return waitFor(ledPanel_->setIntensities(ii0, ii1, ii2, ii3));
     });
 }
 
@@ -76,7 +78,7 @@ std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> ControlControlle
             throw ArgumentException("Invalid intensity. Must be between 0 and 1.");
         }
 
-        return waitFor(systemModule->controlModule()->setIntensity(intensityValue, getChannel(channel)));
+        return waitFor(ledPanel_->setIntensity(intensityValue, getChannel(channel)));
     });
 }
 

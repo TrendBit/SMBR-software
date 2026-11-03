@@ -5,6 +5,7 @@
 #include "ControllerUtils.hpp"
 #include "Version.hpp"
 
+#include <array>
 #include <sstream>
 #include <optional>
 #include <unordered_set>
@@ -13,9 +14,42 @@
 
 using namespace std::chrono_literals;
 
+namespace {
+
+std::array<float, 4> colorToIntensities(dto::LedColorEnum color) {
+    switch (color) {
+        case dto::LedColorEnum::red:
+            return {1.0f, 0.0f, 0.0f, 0.0f};
+        case dto::LedColorEnum::green:
+            return {0.0f, 1.0f, 0.0f, 0.0f};
+        case dto::LedColorEnum::blue:
+            return {0.0f, 0.0f, 1.0f, 0.0f};
+        case dto::LedColorEnum::white:
+            return {0.0f, 0.0f, 0.0f, 1.0f};
+        case dto::LedColorEnum::yellow:
+            return {1.0f, 1.0f, 0.0f, 0.0f};
+        case dto::LedColorEnum::cyan:
+            return {0.0f, 1.0f, 1.0f, 0.0f};
+        case dto::LedColorEnum::magenta:
+            return {1.0f, 0.0f, 1.0f, 0.0f};
+        case dto::LedColorEnum::orange:
+            return {1.0f, 0.5f, 0.0f, 0.0f};
+        case dto::LedColorEnum::pink:
+            return {1.0f, 0.0f, 0.3f, 0.4f};
+        case dto::LedColorEnum::purple:
+            return {0.6f, 0.0f, 1.0f, 0.0f};
+    }
+
+    throw ArgumentException("Unknown color. Must be one of: red, green, blue, white, yellow, cyan, magenta, orange, pink, purple.");
+}
+
+}
+
 SystemController::SystemController(const std::shared_ptr<oatpp::web::mime::ContentMappers>& apiContentMappers,
-                                   std::shared_ptr<ISystemModule> systemModule)
+                                   std::shared_ptr<ISystemModule> systemModule,
+                                   std::shared_ptr<LedPanelService> ledPanel)
     : SMBRControllerBase(apiContentMappers, systemModule)
+    , ledPanel_(std::move(ledPanel))
 {}
 
 std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> SystemController::getSystemModules() {
@@ -54,6 +88,13 @@ std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> SystemController
     dto->hash = SW_GIT_COMMIT_HASH_STR;
     dto->dirty = SW_GIT_DIRTY;
     return createDtoResponse(Status::CODE_200, dto);
+}
+
+std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> SystemController::identify(const oatpp::Enum<dto::LedColorEnum>::AsString& color) {
+    return processBool(__FUNCTION__, [&](){
+        ledPanel_->identify(colorToIntensities(color));
+        return true;
+    });
 }
 
 std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> SystemController::getSystemErrors() {

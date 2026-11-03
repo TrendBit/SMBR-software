@@ -14,6 +14,7 @@
 #include "controllers/ManagerController.hpp"
 
 #include "ControlledState.hpp"
+#include "LedPanelService.hpp"
 #include "SMBR/Recipes.hpp"
 #include "SMBR/Scheduler.hpp"
 
@@ -45,20 +46,21 @@ void SMBRServer::run()
     OATPP_COMPONENT(std::shared_ptr<oatpp::web::server::HttpRouter>, router);
     OATPP_COMPONENT(std::shared_ptr<oatpp::web::mime::ContentMappers>, contentMappers);
 
+    auto ledPanel = std::make_shared<LedPanelService>(systemModule);
     auto scheduler = std::make_shared<Scheduler>(systemModule, [controlledState]() {
         if (controlledState->get().active) {
             LNOTICE("API") << "Recipe ended, releasing manager control" << LE;
             controlledState->set("", false);
         }
-    });
+    }, ledPanel);
     auto recipes = std::make_shared<Recipes>("/data/recipes/", "/home/reactor/recipes/");
 
     std::vector<std::shared_ptr<oatpp::web::server::api::ApiController>> controllers = {
-        std::make_shared<SystemController>(contentMappers, systemModule),
+        std::make_shared<SystemController>(contentMappers, systemModule, ledPanel),
         std::make_shared<ServicesController>(contentMappers, systemModule),
         std::make_shared<CommonController>(contentMappers, systemModule),
         std::make_shared<CoreController>(contentMappers, systemModule),
-        std::make_shared<ControlController>(contentMappers, systemModule),
+        std::make_shared<ControlController>(contentMappers, systemModule, ledPanel),
         std::make_shared<SensorController>(contentMappers, systemModule),
         std::make_shared<PumpsController>(contentMappers, systemModule),
         std::make_shared<RecipesController>(contentMappers, systemModule, recipes),

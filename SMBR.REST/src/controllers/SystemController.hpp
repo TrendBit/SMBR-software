@@ -1,8 +1,10 @@
 #pragma once
 
 #include "BaseController.hpp"
+#include "LedPanelService.hpp"
 
 #include "dto/CollisionsDto.hpp"
+#include "dto/LedColorEnum.hpp"
 #include "dto/MessageDto.hpp"
 #include "dto/ModuleEnum.hpp"
 #include "dto/ModuleInfoDto.hpp"
@@ -33,7 +35,8 @@
 class SystemController : public SMBRControllerBase {
 public:
     SystemController(const std::shared_ptr<oatpp::web::mime::ContentMappers>& apiContentMappers,
-                     std::shared_ptr<ISystemModule> systemModule);
+                     std::shared_ptr<ISystemModule> systemModule,
+                     std::shared_ptr<LedPanelService> ledPanel);
 
     /**
      * @brief Retrieves available modules and their unique CAN IDs.
@@ -78,6 +81,30 @@ public:
     }
     ADD_CORS(getVersion)
     ENDPOINT("GET", "/system/version", getVersion);
+
+    /**
+     * @brief Identifies the bioreactor by blinking its LED panel.
+     */
+    ENDPOINT_INFO(identify) {
+        info->summary = "Identify the bioreactor by blinking its LED panel";
+        info->addTag("System");
+        info->description =
+            "Blinks the LED panel in the selected color so the physical reactor can be identified.\n"
+            "The panel performs a double flash followed by a long pause, repeated 3 times.\n"
+            "While identification runs, LED commands from a running recipe are recorded and the last "
+            "one is restored after the blink finishes.\n\n"
+            "Available colors: red, green, blue, white, yellow, cyan, magenta, orange, pink, purple.";
+        info->addResponse<Object<MessageDto>>(Status::CODE_200, "application/json", "Identification finished successfully")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Identification finished successfully"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_400, "application/json", "Invalid color")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Invalid request body: Unknown color"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_409, "application/json", "Identification is already running")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Identification conflict: LED identification is already running"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_500, "application/json", "Failed to blink")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Failed to retrieve identify: Failed to set LED panel intensity"}}));
+    }
+    ADD_CORS(identify)
+    ENDPOINT("POST", "/system/identify/{color}", identify, PATH(oatpp::Enum<dto::LedColorEnum>::AsString, color));
 
     /**
      * @brief Lists all detected system errors or confirms that the system is operating normally.
@@ -363,6 +390,8 @@ public:
     ENDPOINT("GET", "/system/can/collisions", getCanCollisions);
 
 private:
+    std::shared_ptr<LedPanelService> ledPanel_;
+
    template<typename TDto>
     std::shared_ptr<oatpp::web::protocol::http::outgoing::Response>
     readCanStat(const std::string& statName,

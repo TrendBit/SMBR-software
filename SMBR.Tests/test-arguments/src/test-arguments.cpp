@@ -1,5 +1,6 @@
 #include <SMBR/Scheduler.hpp>
 #include <SMBR/VirtualModulesFactory.hpp>
+#include <SMBR/ConsoleReportChannel.hpp>
 #include <Poco/NumberParser.h>
 
 #include <chrono>
@@ -71,7 +72,12 @@ int main(int argc, char ** argv) {
         std::signal(SIGINT, interrupt);
         std::signal(SIGTERM, interrupt);
 
-        Scheduler scheduler(VirtualModulesFactory::create());
+        auto virtualModules = VirtualModulesFactory::create();
+
+        virtualModules->reporting()->registerReportChannel("default", std::make_shared<ConsoleReportChannel>());
+
+        Scheduler scheduler(virtualModules);
+
         scheduler.setScriptFromFile(argv[1]);
         std::cout << "Loaded " << argv[1] << " (virtual modules)\n";
         printVariables("Defaults", scheduler.getScript().variables);

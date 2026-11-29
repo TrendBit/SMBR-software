@@ -19,7 +19,7 @@ For cross compilation si required to install toolchain. This toolchain can be ob
 - `SMBR.Can.Codes` - Library, Basic CAN codes (git submodule)
 - `SMBR.Can.Modules` - Real CAN module interface implementation
 - `SMBR.Scheduler` - Library, Script parser and interpreter
-- [`SMBR.Report`](SMBR.Report/README.md) - Library, journal output channel for system event reporting
+- [`SMBR.Report`](SMBR.Report/README.md) - Library, console and journal output channels for system event reporting
 - `SMBR.REST` - Library, Oatpp based REST server implementation
 - `SMBR.Services`
     - `reactor-api-server` - Executable Api server - REST service - contains main.cpp

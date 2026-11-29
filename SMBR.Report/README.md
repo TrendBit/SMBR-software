@@ -81,6 +81,28 @@ worker. Stop event producers before releasing that owner, and ensure channel
 calls can finish. The queue is in memory, unbounded, and does not survive process
 termination.
 
+## Console output
+
+`ConsoleReportChannel` writes each event to standard output as `[source] text`,
+followed by a newline, and flushes the stream immediately. For example:
+
+```text
+[Scheduler] Cycle starts
+```
+
+Register it through the reporting interface:
+
+```cpp
+#include <SMBR/ConsoleReportChannel.hpp>
+
+system->reporting()->registerReportChannel("console", std::make_shared<ConsoleReportChannel>());
+```
+
+The channel serializes concurrent calls on the same instance so its event writes
+do not interleave. Stream failures throw an exception, which the dispatcher handles
+like other channel failures. Registration is explicit, and console output can be
+used alongside the journal channel.
+
 ## Journal output
 
 `JournalReportChannel` uses `sd_journal_sendv` with these fields:
@@ -121,4 +143,6 @@ ctest --test-dir build/report-tests --output-on-failure
 Tests cover named registration, virtual-system integration, destination
 snapshots, asynchronous delivery, queue draining, concurrent producers, and
 channel failures. Journal tests replace the native submission function to check
-field bytes and error handling without a running journal daemon.
+field bytes and error handling without a running journal daemon. Console tests
+capture standard output and check asynchronous delivery, formatting, concurrent
+writes, and output failure handling.

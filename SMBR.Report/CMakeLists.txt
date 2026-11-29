@@ -5,6 +5,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(SYSTEMD REQUIRED IMPORTED_TARGET libsystemd)
 
 add_library(SMBR.Report
+    src/ConsoleReportChannel.cpp
     src/JournalReportChannel.cpp
 )
 target_compile_features(SMBR.Report PUBLIC cxx_std_17)

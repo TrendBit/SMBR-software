@@ -1,5 +1,6 @@
 #include "SMBR/Recipes.hpp"
 #include "SMBR/Exceptions.hpp"
+#include "SMBR/Parser.hpp"
 #include <stdexcept>
 #include <Poco/Path.h>
 #include <Poco/Glob.h>
@@ -41,7 +42,14 @@ ScriptInfo Recipes::getRecipeContent(const std::string & name) const {
     if (it == recipes_.end()){
         throw NotFoundException("Script not found: " + name);
     }
-    return it->second;
+    auto result = it->second;
+    result.variables.clear();
+    try {
+        result.variables = Parser::parseContent(result.name, result.content).variables();
+    } catch (const ArgumentException &) {
+        // Saved drafts must remain readable. Selecting one performs full validation.
+    }
+    return result;
 }
 
 void Recipes::reload() {

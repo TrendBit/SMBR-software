@@ -31,7 +31,7 @@ class Scheduler : public IScheduler {
         void setScriptFromString(const ScriptInfo & s) override;
         void setScriptFromFile(const std::string & filename) override;
 
-        unsigned long long start() override; 
+        unsigned long long start(const ScriptVariables & variables) override;
         void stop() override;
 
         ScriptInfo getScript() const override;
@@ -50,16 +50,17 @@ class Scheduler : public IScheduler {
             typedef std::shared_ptr <ActiveScript> Ptr;
             ScriptInfo info;
             Script script;
-            ParseContext::Ptr pctx;
-            ICommand::Ptr mainCommand;
         };
 
         struct StartedScript {
             ActiveScript::Ptr script;
             unsigned long long processId = 0;
+            ScriptVariables variables;
+            ICommand::Ptr mainCommand;
         };
 
         void assignNewInfo(ActiveScript::Ptr as);
+        // Caller holds scriptMutex.
         void checkNotRunning();
 
         Poco::Thread t;

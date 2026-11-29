@@ -5,6 +5,7 @@
 #include <memory>
 #include <unordered_map>
 #include <set>
+#include <SMBR/IScheduler.hpp>
 
 class ScriptLine {
     
@@ -19,8 +20,9 @@ class ScriptLine {
         //argNumber is counted from 0 (command does not count as arg)
         std::string arg(int argNumber) const;
 
-        float argAsFloat(int argNumber, float minValue, float maxValue) const;
-        int argAsInt(int argNumber, int minValue, int maxValue) const;
+        double argAsDouble(int argNumber, double minValue, double maxValue, const ScriptVariables & variables = {}) const;
+        float argAsFloat(int argNumber, float minValue, float maxValue, const ScriptVariables & variables = {}) const;
+        int argAsInt(int argNumber, int minValue, int maxValue, const ScriptVariables & variables = {}) const;
         //empty line
         bool empty() const;
         //just command without args
@@ -57,8 +59,13 @@ class Script {
         std::set <std::string> blockNames() const;
 
         std::string serialize() const;
+
+        void addVariable(const std::string & name, double defaultValue);
+        const ScriptVariables & variables() const;
+        ScriptVariables resolveVariables(const ScriptVariables & overrides = {}) const;
     private:
         std::unordered_map<std::string, Block::Ptr > blocks;
         std::vector <std::string> lines_;
+        ScriptVariables variables_;
 };
 

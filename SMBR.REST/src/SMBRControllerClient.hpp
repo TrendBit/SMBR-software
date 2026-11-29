@@ -7,6 +7,7 @@
 #include "dto/ScriptContentDto.hpp"
 #include "dto/ScriptRuntimeInfoDto.hpp"
 #include "dto/ScriptProcessIdDto.hpp"
+#include "dto/ScriptStartDto.hpp"
 #include "dto/CaptureEnumDto.hpp"
 #include "dto/FluorometerOjipCaptureRequestDto.hpp"
 
@@ -22,7 +23,7 @@ class SMBRControllerClient : public oatpp::web::client::ApiClient {
   API_CALL("POST", "/scheduler/recipe/{recipeName}", selectRecipe, PATH(String, recipeName))
   //API_CALL("PUT", "/scheduler/script", uploadScript, BODY_DTO(Object<ScriptDto>, body))
   API_CALL("GET", "/scheduler/recipe", getRecipe)
-  API_CALL("POST", "/scheduler/start", startScheduler)
+  API_CALL("POST", "/scheduler/start", startScheduler, BODY_DTO(Object<ScriptStartDto>, body))
   API_CALL("POST", "/scheduler/stop", stopScheduler)
   API_CALL("GET", "/scheduler/runtime", getSchedulerInfo)
 

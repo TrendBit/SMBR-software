@@ -2,6 +2,7 @@
 
 #include "oatpp/macro/codegen.hpp"
 #include "oatpp/Types.hpp"
+#include "ScriptVariablesDto.hpp"
 
 #include OATPP_CODEGEN_BEGIN(DTO)
 
@@ -42,6 +43,8 @@ class ScriptRuntimeInfoDto : public oatpp::DTO {
      * @brief time when the script started.
      */
     DTO_FIELD(String, startedAt);
+    // Effective values for this run, including defaults.
+    DTO_FIELD(ScriptVariablesDto, variables);
 };
 
 #include OATPP_CODEGEN_END(DTO)

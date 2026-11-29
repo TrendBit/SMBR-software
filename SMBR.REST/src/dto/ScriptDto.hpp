@@ -2,6 +2,7 @@
 
 #include "oatpp/macro/codegen.hpp"
 #include "oatpp/Types.hpp"
+#include "ScriptVariablesDto.hpp"
 
 #include OATPP_CODEGEN_BEGIN(DTO)
 
@@ -18,6 +19,8 @@ class ScriptDto : public oatpp::DTO {
      * @brief The content of the script to be uploaded.
      */
     DTO_FIELD(String, content); 
+    // Declared defaults, with names without '$'.
+    DTO_FIELD(ScriptVariablesDto, variables);
 };
 
 #include OATPP_CODEGEN_END(DTO)

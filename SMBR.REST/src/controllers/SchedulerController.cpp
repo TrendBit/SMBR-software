@@ -37,13 +37,48 @@ std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> SchedulerControl
         auto scriptResponseDto = ScriptDto::createShared();
         scriptResponseDto->name = s.name;
         scriptResponseDto->content = s.content;
+        scriptResponseDto->variables = scriptVariablesToDto(s.variables);
         return createDtoResponse(Status::CODE_200, scriptResponseDto);
     });
 }
 
-std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> SchedulerController::startScheduler() {
+std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> SchedulerController::startScheduler(const oatpp::String & requestBody) {
     return process(__FUNCTION__, [&](){
-        auto processId = scheduler_->start();
+        ScriptVariables variables;
+        if (requestBody && !requestBody->empty()) {
+            oatpp::Tree body;
+            try {
+                body = m_contentMappers->getDefaultMapper()->readFromString<oatpp::Tree>(requestBody);
+            } catch (const std::exception & e) {
+                throw ArgumentException("Invalid script start body: " + std::string(e.what()));
+            }
+            if (!body || !body->isMap()) {
+                throw ArgumentException("Script start body must be a JSON object");
+            }
+            const auto & fields = body->getMap();
+            for (v_uint64 i = 0; i < fields.size(); ++i) {
+                if (fields[i].first != "variables") {
+                    throw ArgumentException("Unknown script start field '" + *fields[i].first + "'");
+                }
+            }
+            const auto & values = (*body)["variables"];
+            if (!values.isUndefined()) {
+                if (!values.isMap()) {
+                    throw ArgumentException("variables must be a JSON object of numeric values");
+                }
+                const auto & entries = values.getMap();
+                for (v_uint64 i = 0; i < entries.size(); ++i) {
+                    const auto [name, entry] = entries[i];
+                    const auto & value = entry.get();
+                    using Type = oatpp::data::mapping::Tree::Type;
+                    if (value.getType() != Type::INTEGER && value.getType() != Type::FLOAT) {
+                        throw ArgumentException("Variable '" + *name + "' must be a JSON number");
+                    }
+                    variables.emplace(*name, static_cast<double>(value));
+                }
+            }
+        }
+        auto processId = scheduler_->start(variables);
         auto scriptProcessIdDto = ScriptProcessIdDto::createShared();
         scriptProcessIdDto->processId = processId;
         return createDtoResponse(Status::CODE_200, scriptProcessIdDto);
@@ -65,6 +100,7 @@ std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> SchedulerControl
         auto infoResponseDto = ScriptRuntimeInfoDto::createShared();
 
         infoResponseDto->processId = info.processId;
+        infoResponseDto->variables = scriptVariablesToDto(info.variables);
         infoResponseDto->name = info.name;
         infoResponseDto->finalMessage = info.finishMessage;
         infoResponseDto->stack = oatpp::Vector<Int32>::createShared();

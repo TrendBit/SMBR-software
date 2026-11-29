@@ -11,7 +11,7 @@
 APITester::APITester(APIClientParams params)
     : impl(std::make_shared<APIClientImpl>(params))
 {
-    LTRACE("Test") << "APITester created with " << params.host << ":" << params.port << LE;
+    
 }
 
 APITester::~APITester() {}
@@ -30,7 +30,6 @@ void APITester::capture(){
 
     oatpp::Object<FluorometerOjipCaptureRequestDto> body = FluorometerOjipCaptureRequestDto::createShared();
 
-    LDEBUG("Test") << "Capture" << LE;
     auto response = impl->client()->capture(
         "x1", //gain
         "Logarithmic", //timing
@@ -42,18 +41,16 @@ void APITester::capture(){
 }
 
 bool APITester::captureDone(){
-    LDEBUG("Test") << "Is Capture done?" << LE;
     auto response = impl->client()->isCaptureComplete();
     checkResponse(response);
     return true;
 }
 
 void APITester::retrieveLast(){
-    LDEBUG("Test") << "Retrieve last" << LE;
     auto response = impl->client()->retrieveLast();
     checkResponse(response);
     auto captureDto = response->readBodyToDto<oatpp::Object<FluorometerOjipCaptureRequestDto>>(impl->objectMapper());
-    LDEBUG("Test") << "Capture retrieved"  << LE;
+    
 }
 
 

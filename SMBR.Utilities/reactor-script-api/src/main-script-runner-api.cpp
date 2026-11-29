@@ -85,7 +85,7 @@ int main(int argc, char* argv[]) {
             std::cout << "Starting script " << scriptFile << " (" << host << ")" << std::endl;
             scheduler.setScriptFromFile(scriptFile);
 
-            auto pid = scheduler.start();
+            auto pid = scheduler.start({});
             std::cout << "Started as PID: " << pid << " on background" << std::endl;
             return 0;
         }
@@ -100,7 +100,7 @@ int main(int argc, char* argv[]) {
         std::cout << "Starting script " << scriptFile << " (" << host << ")" << std::endl;
         scheduler.setScriptFromFile(scriptFile);
 
-        auto pid = scheduler.start();
+        auto pid = scheduler.start({});
         std::cout << "Started as PID: " << pid << " on foreground" << std::endl;
 
         std::string lastInfo;

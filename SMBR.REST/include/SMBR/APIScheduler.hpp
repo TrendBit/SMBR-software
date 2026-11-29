@@ -8,7 +8,7 @@ class APIScheduler : public IScheduler {
         APIScheduler(APIClientParams params);
         virtual ~APIScheduler();
 
-        unsigned long long start() override;
+        unsigned long long start(const ScriptVariables & variables) override;
         void stop() override;
 
         void setScriptFromString(const ScriptInfo & ) override;

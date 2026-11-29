@@ -26,6 +26,8 @@ using namespace Poco;
 using namespace Poco::Util;
 
 
+
+
 class MyApp : public Application {
 protected:
     void initialize(Application& self) override {
@@ -83,6 +85,7 @@ protected:
             //std::shared_ptr<ISystemModule> proxy = std::make_shared <ProxySystemModule<LoggingProxyTransformation> >(systemModule);
 
             SMBRServer server(systemModule);
+
             server.run();
 
         } catch (std::exception & e){
@@ -92,7 +95,10 @@ protected:
     }
 
 public:
-    MyApp() {}
+    MyApp(){
+    }
+
+private:
 };
 
 int main(int argc, char** argv) {

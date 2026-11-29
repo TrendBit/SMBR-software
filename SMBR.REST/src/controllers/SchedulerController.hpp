@@ -6,6 +6,7 @@
 #include "dto/ScriptDto.hpp"
 #include "dto/ScriptProcessIdDto.hpp"
 #include "dto/ScriptRuntimeInfoDto.hpp"
+#include "dto/ScriptStartDto.hpp"
 
 #include "SMBR/IScheduler.hpp"
 #include "SMBR/IRecipes.hpp"
@@ -72,7 +73,12 @@ public:
     ENDPOINT_INFO(startScheduler) {
         info->summary = "Start scheduler";
         info->addTag("Scheduler");
-        info->description = "Starts the scheduler. The scheduler will run the uploaded script.";
+        info->description = "Runs the selected script with optional numeric variable overrides. Omitted variables use their declared defaults. An empty body is supported.";
+
+        auto exampleStart = ScriptStartDto::createShared();
+        exampleStart->variables = scriptVariablesToDto({{"cycles", 4}, {"delay", 1.5}});
+        info->addConsumes<Object<ScriptStartDto>>("application/json")
+            .addExample("application/json", exampleStart);
 
         auto exampleProcessId = ScriptProcessIdDto::createShared();
         exampleProcessId->processId = 12345;
@@ -82,9 +88,10 @@ public:
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Failed to start scheduler"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_409, "application/json", "A recipe is currently running")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Failed to start scheduler: Script already running"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_400, "application/json", "Invalid variable name or value");
     }
     ADD_CORS(startScheduler)
-    ENDPOINT("POST", "/scheduler/start", startScheduler);
+    ENDPOINT("POST", "/scheduler/start", startScheduler, BODY_STRING(String, requestBody));
 
     /**
      * @brief Stops the scheduler.

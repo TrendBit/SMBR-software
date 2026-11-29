@@ -53,6 +53,7 @@ std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> RecipesControlle
         auto scriptResponseDto = ScriptDto::createShared();
         scriptResponseDto->name = s.name;
         scriptResponseDto->content = s.content;
+        scriptResponseDto->variables = scriptVariablesToDto(s.variables);
         LDEBUG("API") << "Api getRecipeContent end (success)" << LE;
         return createDtoResponse(Status::CODE_200, scriptResponseDto);
     } catch (std::exception & e){

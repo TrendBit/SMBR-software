@@ -2,6 +2,7 @@
 #include "dto/ScriptDto.hpp"
 #include "dto/ScriptContentDto.hpp"
 #include "dto/ScriptRuntimeInfoDto.hpp"
+#include "dto/ScriptStartDto.hpp"
 
 #include "APIClientImpl.hpp"
 #include <fstream>
@@ -26,8 +27,10 @@ static void checkResponse(std::shared_ptr<oatpp::web::protocol::http::incoming::
     
 }
 
-unsigned long long APIScheduler::start() {
-    auto response = impl->client()->startScheduler();
+unsigned long long APIScheduler::start(const ScriptVariables & variables) {
+    auto body = ScriptStartDto::createShared();
+    body->variables = scriptVariablesToDto(variables);
+    auto response = impl->client()->startScheduler(body);
     checkResponse(response);
 
     auto processIdDto = response->readBodyToDto<oatpp::Object<ScriptProcessIdDto>>(impl->objectMapper());
@@ -72,6 +75,7 @@ ScriptInfo APIScheduler::getScript() const {
     ScriptInfo si;
     si.name = scriptDto->name; 
     si.content = scriptDto->content;
+    si.variables = scriptVariablesFromDto(scriptDto->variables);
     return si;
 
 }
@@ -91,6 +95,7 @@ RuntimeInfo APIScheduler::getRuntimeInfo() const {
     ri.name = runtimeInfoDto->name;
     ri.finishMessage = runtimeInfoDto->finalMessage;
     ri.processId = runtimeInfoDto->processId;
+    ri.variables = scriptVariablesFromDto(runtimeInfoDto->variables);
 
     for (auto it = runtimeInfoDto->stack->begin(); it != runtimeInfoDto->stack->end(); it++) {
         ri.stack.push_back(*it);

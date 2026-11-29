@@ -42,20 +42,18 @@ Scheduler::~Scheduler(){
 }
 
 void Scheduler::assignNewInfo(ActiveScript::Ptr as){
-    if (bgScriptStopped){
-        std::scoped_lock lock(infoMutex);
-        info.name = as->info.name;
-        info.processId = 0;
-        info.started = false;
-        info.stopped = false;
-        info.finishMessage = "";
-        info.startTime.update();
-        info.stack.clear();
-    }
+    std::scoped_lock lock(infoMutex);
+    info.name = as->info.name;
+    info.processId = 0;
+    info.started = false;
+    info.stopped = false;
+    info.finishMessage = "";
+    info.startTime.update();
+    info.stack.clear();
+    info.variables.clear();
 }
 
 void Scheduler::checkNotRunning(){
-    std::scoped_lock lock(scriptMutex);
     if (bgScriptStarted || pendingScript.script){
         throw ConflictException("Cannot change recipe while a script is running");
     }
@@ -63,36 +61,34 @@ void Scheduler::checkNotRunning(){
 
 
 void Scheduler::setScriptFromString(const ScriptInfo & s){
+    std::scoped_lock lock(scriptMutex);
     checkNotRunning();
 
     ActiveScript::Ptr as = std::make_shared<ActiveScript>();
     as->info = s;
     as->script = Parser::parseContent(s.name, s.content);
-    as->pctx = std::make_shared<ParseContext>(as->script);
-    as->mainCommand = Interpreter::build(as->script.getNamedBlock("main"), as->pctx);
+    as->info.variables = as->script.variables();
+    auto pctx = std::make_shared<ParseContext>(as->script);
+    Interpreter::build(as->script.getNamedBlock("main"), pctx);
 
-    {
-        std::scoped_lock lock(scriptMutex);
-        uploadedScript = as;
-        assignNewInfo(as);
-    }
+    uploadedScript = as;
+    assignNewInfo(as);
 }
 
 void Scheduler::setScriptFromFile(const std::string & filename){
+    std::scoped_lock lock(scriptMutex);
     checkNotRunning();
 
     ActiveScript::Ptr as = std::make_shared<ActiveScript>();
     as->info.name = filename;
     as->script = Parser::parseFile(filename);
     as->info.content = as->script.serialize();
-    as->pctx = std::make_shared<ParseContext>(as->script);
-    as->mainCommand = Interpreter::build(as->script.getNamedBlock("main"), as->pctx);
+    as->info.variables = as->script.variables();
+    auto pctx = std::make_shared<ParseContext>(as->script);
+    Interpreter::build(as->script.getNamedBlock("main"), pctx);
 
-    {
-        std::scoped_lock lock(scriptMutex);
-        uploadedScript = as;
-        assignNewInfo(as);
-    }
+    uploadedScript = as;
+    assignNewInfo(as);
 }
 
 ScriptInfo Scheduler::getScript() const {
@@ -104,7 +100,7 @@ ScriptInfo Scheduler::getScript() const {
     }
 }
 
-unsigned long long Scheduler::start(){
+unsigned long long Scheduler::start(const ScriptVariables & variables){
     std::scoped_lock lock(scriptMutex);
     if (bgScriptStarted){
         throw ConflictException("Script already running");
@@ -116,11 +112,28 @@ unsigned long long Scheduler::start(){
         throw std::runtime_error("No script uploaded");
     } 
 
+    // Resolve and validate the complete run before publishing anything to the worker.
+    auto pctx = std::make_shared<ParseContext>(uploadedScript->script, variables);
+    StartedScript next;
+    next.script = uploadedScript;
+    next.variables = pctx->variables;
+    next.mainCommand = Interpreter::build(uploadedScript->script.getNamedBlock("main"), pctx);
+    next.processId = ++processId;
+
+    {
+        std::scoped_lock infoLock(infoMutex);
+        info.name = uploadedScript->info.name;
+        info.processId = next.processId;
+        info.started = false;
+        info.stopped = false;
+        info.finishMessage.clear();
+        info.stack.clear();
+        info.variables = next.variables;
+    }
+
     LNOTICE("Scheduler") << "Sch [FG] start called" << LE;
     bgScriptStopped = false;
-
-    pendingScript.script = uploadedScript;
-    pendingScript.processId = ++processId;
+    pendingScript = std::move(next);
 
     return pendingScript.processId;
 }
@@ -167,14 +180,13 @@ void Scheduler::run(){
         {
             std::scoped_lock lock(scriptMutex);
             if (pendingScript.script) {
-                as = pendingScript;
+                as = std::move(pendingScript);
                 pendingScript = {};
+                bgScriptStarted = true;
             }
         }
 
         if (as.script) {
-            bgScriptStarted = true;   
-
             try {
 
                 {
@@ -186,6 +198,7 @@ void Scheduler::run(){
                     info.finishMessage = "";
                     info.startTime.update();
                     info.stack.clear();
+                    info.variables = as.variables;
                     LNOTICE("Scheduler") << "Sch [BG] script started: " << info << LE;
                 }
 
@@ -218,7 +231,7 @@ void Scheduler::run(){
                     //std::cout << "BG [PRINT] " << info << std::endl;
                 };
 
-                as.script->mainCommand->run(rctx);
+                as.mainCommand->run(rctx);
 
                 {
                     std::scoped_lock lock(infoMutex);

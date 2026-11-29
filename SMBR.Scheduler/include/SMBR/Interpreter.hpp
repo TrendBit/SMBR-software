@@ -38,9 +38,11 @@ class ParseContext {
     public:
         typedef std::shared_ptr<ParseContext> Ptr;
         const Script & script;
+        const ScriptVariables variables;
         int stackDepth = 0;
     public:
-        ParseContext(Script & script) : script(script){
+        ParseContext(const Script & script, const ScriptVariables & overrides = {})
+            : script(script), variables(script.resolveVariables(overrides)) {
             
         }
 };

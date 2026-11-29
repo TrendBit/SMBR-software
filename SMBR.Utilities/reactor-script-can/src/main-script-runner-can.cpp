@@ -71,7 +71,7 @@ int main(int argc, char* argv[]) {
 
         LINFO("Scheduler") << "Script assigned: " << argv[1] << LE;
 
-        scheduler.start();
+        scheduler.start({});
 
 
         LINFO("Scheduler") << "Script started: " << argv[1] << LE;

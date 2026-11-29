@@ -9,6 +9,30 @@
 #include <list>
 #include <iostream>
 #include <Poco/String.h>
+#include <limits>
+#include <regex>
+
+namespace {
+    std::string withoutComment(const std::string & line) {
+        char quote = 0;
+        bool escaped = false;
+        for (size_t i = 0; i < line.size(); ++i) {
+            const char c = line[i];
+            if (escaped) {
+                escaped = false;
+            } else if (quote && c == '\\') {
+                escaped = true;
+            } else if (quote && c == quote) {
+                quote = 0;
+            } else if (!quote && (c == '"' || c == '\'')) {
+                quote = c;
+            } else if (!quote && c == '#') {
+                return line.substr(0, i);
+            }
+        }
+        return line;
+    }
+}
 
 
 Script Parser::parseContent(std::string name, const std::string & content){
@@ -33,11 +57,13 @@ Script Parser::parseStream(std::string name, std::istream & s){
 
     Script script;
     script.addLine(name);
+    bool namedBlockSeen = false;
 
     while (getline(s, line)) {
         lineNumber++;
         
         script.addLine(line);
+        line = Poco::trimRight(withoutComment(line));
 
         std::string trimmedLine = Poco::trim(line);
 
@@ -48,7 +74,30 @@ Script Parser::parseStream(std::string name, std::istream & s){
 
         //std::cout << "line: " << lineNumber << " indent: " << indent << " blockStack: " << blockStack.size() << " content: " << line << std::endl;
 
-        if (line.back() == ':' && indent == 0) { // Block definition
+        const ScriptLine parsedLine(lineNumber, trimmedLine);
+        if (parsedLine.command() == "arg") {
+            if (indent != 0 || namedBlockSeen) {
+                throw ArgumentException("Variable declarations must precede all named blocks at indentation 0, in line " + std::to_string(lineNumber));
+            }
+            if (parsedLine.args() != 2) {
+                throw ArgumentException("Expected 'arg $name default_value' in line " + std::to_string(lineNumber));
+            }
+            static const std::regex variableName("\\$[A-Za-z_][A-Za-z0-9_]*");
+            const auto variable = parsedLine.arg(0);
+            if (!std::regex_match(variable, variableName)) {
+                throw ArgumentException("Invalid variable name '" + variable + "' in line " + std::to_string(lineNumber));
+            }
+            if (parsedLine.arg(1).front() == '$') {
+                throw ArgumentException("Variable defaults must be numeric literals in line " + std::to_string(lineNumber));
+            }
+            const auto value = parsedLine.argAsDouble(1, -std::numeric_limits<double>::max(), std::numeric_limits<double>::max());
+            try {
+                script.addVariable(variable.substr(1), value);
+            } catch (const ArgumentException & e) {
+                throw ArgumentException(std::string(e.what()) + " in line " + std::to_string(lineNumber));
+            }
+        } else if (line.back() == ':' && indent == 0) { // Block definition
+            namedBlockSeen = true;
             
             std::string name = line.substr(0, line.size() - 1);
 

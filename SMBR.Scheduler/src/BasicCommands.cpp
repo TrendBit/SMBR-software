@@ -44,7 +44,7 @@ LoopCommand::LoopCommand(Block::Ptr loopBlock, ParseContext::Ptr pctx){
     line = loopBlock->line.lineNumber();
     infinity = loopBlock->line.args() == 0;
     if (!infinity){
-        repeat = loopBlock->line.argAsInt(0, 0, 1000000);
+        repeat = loopBlock->line.argAsInt(0, 0, 1000000, pctx->variables);
     }
     
     nested = std::make_shared<NestedBlockCommand>(loopBlock, pctx);
@@ -85,7 +85,7 @@ void NamedBlockCommand::run(RunContext::Ptr rctx) {
 
 WaitCommand::WaitCommand(Block::Ptr block, ParseContext::Ptr pctx){
     line = block->line.lineNumber();
-    timeMs = block->line.argAsFloat(0, 0, 24*3600) * 1000;
+    timeMs = static_cast<long>(block->line.argAsDouble(0, 0, 24*3600, pctx->variables) * 1000);
 }
 
 void WaitCommand::run(RunContext::Ptr rctx){
@@ -142,7 +142,7 @@ void registerBasicBlocks(CommandFactory & f){
     {
         CommandInfo info(
             "print",
-            {{"content", "Content to print, previous text will be overridden"}},
+            {{"content", "Text to append to script output"}},
             "Print text to script output."
         );
         f.registerCommand(info, [](Block::Ptr block, ParseContext::Ptr ctx) {

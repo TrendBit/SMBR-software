@@ -5,6 +5,7 @@
 #include <SMBR/ISensorModule.hpp>
 #include <SMBR/Script.hpp>
 #include <SMBR/Log.hpp>
+#include <SMBR/Exceptions.hpp>
 
 namespace Scripting {
 
@@ -12,7 +13,7 @@ namespace Scripting {
     class ModuleCommand : public ICommand {
         public:
             ModuleCommand(Block::Ptr block, ParseContext::Ptr pctx) : lineNumber(block->line.lineNumber()){
-                input = Impl().parse(block->line);
+                input = Impl().parse(block->line, pctx->variables);
             }
             void run(RunContext::Ptr rctx) override {
                 LTRACE("Scheduler") << "Sch run " << name() << LE;
@@ -57,12 +58,12 @@ namespace Scripting {
     class Illumination {
         public:
 
-            IlluminationInput parse(ScriptLine l){
+            IlluminationInput parse(ScriptLine l, const ScriptVariables & variables){
                 IlluminationInput input;
-                input.i1 = l.argAsFloat(0, 0.0, 1.0);
-                input.i2 = l.argAsFloat(1, 0.0, 1.0);
-                input.i3 = l.argAsFloat(2, 0.0, 1.0);
-                input.i4 = l.argAsFloat(3, 0.0, 1.0);
+                input.i1 = l.argAsFloat(0, 0.0, 1.0, variables);
+                input.i2 = l.argAsFloat(1, 0.0, 1.0, variables);
+                input.i3 = l.argAsFloat(2, 0.0, 1.0, variables);
+                input.i4 = l.argAsFloat(3, 0.0, 1.0, variables);
                 return input;
             }
     };
@@ -73,9 +74,9 @@ namespace Scripting {
 
     class Heater {
         public:
-            HeaterInput parse(ScriptLine l){
+            HeaterInput parse(ScriptLine l, const ScriptVariables & variables){
                 HeaterInput input;
-                input.intensity = l.argAsFloat(0, -10.0, 60.0);
+                input.intensity = l.argAsFloat(0, -10.0, 60.0, variables);
                 return input;
             }
             std::future <bool> run(HeaterInput input, ISystemModule::Ptr m){
@@ -85,7 +86,7 @@ namespace Scripting {
 
     class HeaterOff {
         public:
-            EmptyInput parse(ScriptLine l){
+            EmptyInput parse(ScriptLine l, const ScriptVariables & variables){
                 EmptyInput input;
                 return input;
             }
@@ -101,10 +102,10 @@ namespace Scripting {
 
     class Mixer {
         public:
-            MixerInput parse(ScriptLine l){
+            MixerInput parse(ScriptLine l, const ScriptVariables & variables){
                 MixerInput input;
-                input.length = l.argAsFloat(0, 0.0, 24*3600.0);
-                input.rpm = l.argAsFloat(1, 0.0, 10000.0);
+                input.length = l.argAsFloat(0, 0.0, 24*3600.0, variables);
+                input.rpm = l.argAsFloat(1, 0.0, 10000.0, variables);
                 return input;
             }
             std::future <bool> run(MixerInput input, ISystemModule::Ptr m){
@@ -119,10 +120,10 @@ namespace Scripting {
 
     class Pump {
         public:
-            PumpInput parse(ScriptLine l){
+            PumpInput parse(ScriptLine l, const ScriptVariables & variables){
                 PumpInput input;
-                input.volume = l.argAsFloat(0, -1000.0, 1000.0);
-                input.flowrate = l.argAsFloat(1, 0.0, 1000.0);
+                input.volume = l.argAsFloat(0, -1000.0, 1000.0, variables);
+                input.flowrate = l.argAsFloat(1, 0.0, 1000.0, variables);
                 return input;
             }
             std::future <bool> run(PumpInput input, ISystemModule::Ptr m){
@@ -137,10 +138,10 @@ namespace Scripting {
 
     class Aerator {
         public:
-            AeratorInput parse(ScriptLine l){
+            AeratorInput parse(ScriptLine l, const ScriptVariables & variables){
                 AeratorInput input;
-                input.volume = l.argAsFloat(0, 0.0, 5000.0);
-                input.flowrate = l.argAsFloat(1, 0.0, 5000.0);
+                input.volume = l.argAsFloat(0, 0.0, 5000.0, variables);
+                input.flowrate = l.argAsFloat(1, 0.0, 5000.0, variables);
                 return input;
             }
             std::future <bool> run(AeratorInput input, ISystemModule::Ptr m){
@@ -154,7 +155,7 @@ namespace Scripting {
 
     class Display {
         public:
-            DisplayInput parse(ScriptLine l){
+            DisplayInput parse(ScriptLine l, const ScriptVariables & variables){
                 DisplayInput input;
                 if (l.noArgs()){
                     input.message = "";
@@ -175,14 +176,14 @@ namespace Scripting {
 
     class Fluorometer {
         public:
-            ISensorModule::FluorometerInput parse(ScriptLine l){
+            ISensorModule::FluorometerInput parse(ScriptLine l, const ScriptVariables & variables){
                 ISensorModule::FluorometerInput input;
                 input.sample_timebase = Fluorometer_config::Timing::Logarithmic;
                 input.emitor_intensity = 1.0f;
 
-                input.length_ms = l.argAsInt(0, 500, 2000);
-                input.sample_count = l.argAsInt(1, 500, 1000);
-                int gain = l.argAsInt(2, 1, 50);
+                input.length_ms = l.argAsInt(0, 500, 2000, variables);
+                input.sample_count = l.argAsInt(1, 500, 1000, variables);
+                int gain = l.argAsInt(2, 1, 50, variables);
 
                 if (gain == 1){
                     input.detector_gain = Fluorometer_config::Gain::x1;
@@ -191,7 +192,7 @@ namespace Scripting {
                 } else if (gain == 50){
                     input.detector_gain = Fluorometer_config::Gain::x50;
                 } else{
-                    throw std::runtime_error("Invalid gain value: " + std::to_string(gain));
+                    throw ArgumentException("Invalid gain value for '" + l.arg(2) + "': " + std::to_string(gain) + " (expected 1, 10, or 50) in line " + std::to_string(l.lineNumber()));
                 }
 
                 return input;
@@ -210,7 +211,7 @@ namespace Scripting {
 
     class FluorometerCalibrate {
         public:
-            EmptyInput parse(ScriptLine l){
+            EmptyInput parse(ScriptLine l, const ScriptVariables & variables){
                 EmptyInput input;
                 return input;
             }
@@ -221,7 +222,7 @@ namespace Scripting {
 
     class SpectrophotometerCalibrate {
         public:
-            EmptyInput parse(ScriptLine l){
+            EmptyInput parse(ScriptLine l, const ScriptVariables & variables){
                 EmptyInput input;
                 return input;
             }
@@ -237,7 +238,7 @@ namespace Scripting {
         public:
             IlluminationCommand(Block::Ptr block, ParseContext::Ptr pctx)
                 : lineNumber(block->line.lineNumber()) {
-                input = Illumination().parse(block->line);
+                input = Illumination().parse(block->line, pctx->variables);
             }
 
             void run(RunContext::Ptr rctx) override {

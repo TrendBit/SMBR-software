@@ -75,8 +75,9 @@ RuntimeInfo <- effective values, stack updates, output, finish status
 `Script` stores the declaration defaults. `ParseContext` owns the effective values for
 one build, merging overrides through `Script::resolveVariables()` and rejecting unknown
 names and non-finite values. Numeric `ScriptLine` accessors resolve `$name` through this
-map and preserve command-specific ranges and integer requirements. Text arguments are
-not substituted.
+map and preserve command-specific ranges and integer requirements. `argAsText()` binds
+references in `print` and `display` text using the same map and handles escaped dollars,
+backslashes, and double quotes in a single pass. Quoted whitespace is preserved.
 
 An uploaded `ActiveScript` holds the source/parsed blocks and default metadata. Each
 `StartedScript` holds its own effective map and executable command tree. Commands retain
@@ -100,8 +101,8 @@ generate Markdown docs from this metadata.
 - `NamedBlockCommand` — invokes another named block as a subroutine (e.g. `my_measure`).
 - `WaitCommand` — sleeps in 1-second chunks, checking the stop flag in between, so a stop
   request interrupts a wait within at most 1 second.
-- `PrintCommand` — concatenates all arguments (quotes stripped) and forwards them to the
-  output callback.
+- `PrintCommand` — binds its text through `argAsText()` and forwards the rendered text
+  to the output callback during execution. Display text uses the same renderer.
 - Module commands (template `ModuleCommand<Impl, Input>`) — each `Impl` defines
   `parse()` (build time) and `run()` (execution time). `run()` invokes the corresponding
   `ISystemModule` method asynchronously, waits for the result and throws

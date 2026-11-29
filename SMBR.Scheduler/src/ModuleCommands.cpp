@@ -98,7 +98,7 @@ void registerModuleBlocks(CommandFactory & f){
             {
                 {"message", "Message to display", true},
             },
-            "Display message on OLED unit of the device"
+            "Display text on the OLED, expanding declared $name arguments."
         );
         f.registerCommand(info, [](Block::Ptr block, ParseContext::Ptr ctx) {
             return std::make_shared<Scripting::DisplayCommand>(block, ctx);

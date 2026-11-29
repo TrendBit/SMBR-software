@@ -140,7 +140,7 @@ void registerBasicBlocks(CommandFactory & f){
         CommandInfo info(
             "print",
             {{"content", "Text to append to script output"}},
-            "Print text to script output."
+            "Print text to script output, expanding declared $name arguments."
         );
         f.registerCommand(info, [](Block::Ptr block, ParseContext::Ptr ctx) {
             return std::make_shared<PrintCommand>(block, ctx);

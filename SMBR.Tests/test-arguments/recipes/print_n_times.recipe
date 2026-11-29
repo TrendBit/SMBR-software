@@ -1,0 +1,5 @@
+arg $N 2    # Number of times to print the message
+
+main:
+    loop $N
+        print "Hello $N from argument test"

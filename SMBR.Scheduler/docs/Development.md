@@ -28,6 +28,14 @@ Loading a script parses its declarations and validates the command tree reachabl
 builds a fresh executable tree, and validates numeric arguments before queueing the run.
 Commands retain their bound inputs; execution does not evaluate variable expressions.
 
+`ScriptLine::argAsText()` renders `print` and `display` text from the same effective
+variable map. String references and escape sequences are resolved during command-tree
+construction, both for default validation at load time and with overrides at start.
+Undefined references, malformed escapes, and unclosed quotes raise `ArgumentException`
+with the command and source line. Rendering is a single pass: escaped dollars cannot
+be expanded again. Double values use locale-independent, shortest round-trip formatting
+through `std::to_chars`, so integer values print without an added decimal suffix.
+
 Unknown override names and non-finite values are rejected even for unused declarations.
 Integer arguments require exact integer values. Command-specific ranges are checked
 after resolving references. Invalid starts leave the previous runtime information intact

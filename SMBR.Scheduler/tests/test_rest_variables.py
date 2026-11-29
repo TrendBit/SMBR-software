@@ -60,12 +60,20 @@ def main():
                     raise
                 time.sleep(0.01)
 
-        source = "arg $cycles 2\narg $delay 0\narg $precise 1.2345678901234567\nmain:\n    loop $cycles\n        wait $delay\n"
+        source = "\n".join([
+            "arg $cycles 2", "arg $delay 0", "arg $precise 1.2345678901234567", "main:",
+            "    loop $cycles", "        wait $delay",
+            '    print "cycles=$cycles; literal=\\$cycles; slash=\\\\"',
+        ]) + "\n"
         defaults = {"cycles": 2, "delay": 0, "precise": 1.2345678901234567}
         request("PUT", "/recipes/test", {"content": source})
         assert_variables(request("GET", "/recipes/test")["variables"], defaults)
         request("POST", "/scheduler/recipe/test")
         assert_variables(request("GET", "/scheduler/recipe")["variables"], defaults)
+        for command in ['print "$missing"', 'display "$missing"', 'print "bad\\q"']:
+            request("PUT", "/recipes/invalid_string", {"content": "main:\n    " + command + "\n"})
+            request("POST", "/scheduler/recipe/invalid_string", status=400)
+            assert request("GET", "/scheduler/recipe")["name"] == "test"
         baseline = request("GET", "/scheduler/runtime")
         for body in [
             b"{", b"null", b"[]", {"variables": 3}, {"variables": None}, {"cycles": 4},
@@ -86,7 +94,9 @@ def main():
             queued = request("GET", "/scheduler/runtime")
             assert queued["processId"] == process_id
             assert_variables(queued["variables"], dict(defaults, cycles=expected))
-            assert finish(process_id)["variables"] == queued["variables"]
+            finished = finish(process_id)
+            assert finished["variables"] == queued["variables"]
+            assert finished["output"][-1].endswith(f"cycles={expected}; literal=$cycles; slash=\\"), finished["output"]
 
         subprocess.run([fixture, "--client", str(port)], check=True, timeout=15)
         print("REST variable tests passed")

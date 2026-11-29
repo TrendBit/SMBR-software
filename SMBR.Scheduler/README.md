@@ -10,8 +10,8 @@ blocks. Numeric parameters let the same recipe run with different settings.
 - Call another block by writing its name as a command. Blocks share script parameters.
 - Write `loop`, without a colon, for repetition. There are no conditionals or arithmetic.
 - Use `#` for whole-line or trailing comments. A `#` inside quoted text is literal.
-- Arguments are separated by whitespace. Text commands join their arguments and remove
-  double quotes; there is no string interpolation or escape processing.
+- Use double quotes around text to preserve spaces. `print` and `display` expand
+  `$name` references and support the escape sequences described below.
 
 ```text
 arg $cycles 10       # Default repetition count
@@ -47,8 +47,8 @@ inside or after named blocks, and defaults referring to another variable are rej
 
 Use `$name` in any numeric command argument: `loop $cycles`, `wait $delay`,
 `temperature $target`, or `pump $volume $flowrate`. Values are fixed for the entire run
-and visible in every named block. Assignment, expressions such as `$delay + 1`, and
-text substitution are not supported. `print "$delay"` prints the literal `$delay`.
+and visible in every named block. They can also appear in `print` and `display` text.
+Assignment and arithmetic expressions such as `$delay + 1` are not supported.
 
 All declared parameters have defaults and can be omitted when starting a recipe.
 Every start merges its own overrides with the original defaults; overrides from a
@@ -61,13 +61,45 @@ NaN, infinity, and out-of-range values are rejected. Defaults and supplied value
 must satisfy the limits of each command that uses them. Invalid values are reported
 before the recipe runs, with the command and source line in the error message.
 
+## Text and string literals
+
+Use `$name` inside text to insert an argument's effective value for the current run:
+
+```text
+arg $N 5
+
+main:
+    print "This is $N times test print"
+    display "Cycles: $N"
+    print "Literal dollar: \$N"
+    print "Literal backslash: \\"
+```
+
+The first message is `This is 5 times test print`. The last two messages contain the
+literal text `$N` and a single backslash, respectively. Numbers use compact formatting,
+such as `5` or `2.5`.
+
+| In recipe text | Printed character |
+|---|---|
+| `\$` | `$`, without starting an argument reference |
+| `\\` | A single backslash |
+| `\"` | A double quote |
+
+Double quotes delimit text and are not printed. Spaces inside them are preserved.
+Unquoted text also supports argument references and escapes; whitespace between
+unquoted words is joined with a single space. Escape processing happens once, so
+`\$N` stays literal even when `N` is declared.
+
+An unescaped `$` must be followed by a declared name. Unknown names, unsupported or
+incomplete escape sequences, and unclosed double quotes are reported before execution.
+
 ## Choosing argument values
 
 When starting a recipe, you can supply values for its declared arguments. Use names
 without `$` when supplying these values; the `$` prefix belongs in the recipe itself.
 Arguments you leave out use their declared defaults.
 
-For the example above, choosing `cycles` as 4 and `delay` as 1.5 runs the loop four
+For the recipe in the Syntax section, choosing `cycles` as 4 and `delay` as 1.5 runs the loop four
 times with a 1.5-second wait after each sample. If you supply only `cycles`, the delay
 stays at its default of 2.5 seconds.
 

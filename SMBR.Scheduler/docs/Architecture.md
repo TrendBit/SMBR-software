@@ -113,14 +113,14 @@ generate Markdown docs from this metadata.
 
 ## Scheduler threading model
 
-- The foreground API (`setScript*`, `start`, `stop`, `getScript`, `getRuntimeInfo`) is
+- The foreground API (`setScript*`, `start`, `stop`, `getScript`, `getStatus`, `getRuntimeInfo`) is
   synchronized through the scheduler mutexes and atomic stop flags.
 - A dedicated Poco background thread (`"scheduler.bg"`) runs the `Scheduler::run()` loop,
   which polls once per second for a queued script and executes it.
 - Synchronization:
   - `scriptMutex` serializes script loading, binding/queueing, and the worker transition
     from pending to running,
-  - `infoMutex` protects the `RuntimeInfo`,
+  - `infoMutex` protects the `RuntimeInfo` and the lightweight `ScriptState`,
   - `bgScriptStarted` / `bgScriptStopped` are atomics used for the stop flag.
 - **Stopping is cooperative.** `stop()` sets the atomic flag; commands observe it via
   `RunContext::checkRunning()` (checked at loop boundaries and inside `wait`) and abort by
@@ -132,6 +132,14 @@ generate Markdown docs from this metadata.
   - `"Failed: <message>"` on error or stop.
 
 ## RuntimeInfo
+
+`getStatus()` takes a small snapshot of `info.name` and `ScriptState`, without copying
+the runtime buffers or acquiring `scriptMutex`. `GET /scheduler/status` serializes
+only these two fields. State is tracked explicitly at selection, queueing, execution,
+cancellation, and completion. Typed `ScriptStoppedException` cancellation distinguishes
+`Stopped` from `Failed`; terminal states are published after cleanup under the usual
+`scriptMutex` then `infoMutex` lock order. See the
+[status API reference](Development.md#lightweight-script-status) for enum values.
 
 | Field | Meaning |
 |-------|---------|

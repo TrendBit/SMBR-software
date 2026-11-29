@@ -3,6 +3,7 @@
 #include "dto/ScriptContentDto.hpp"
 #include "dto/ScriptRuntimeInfoDto.hpp"
 #include "dto/ScriptStartDto.hpp"
+#include "dto/ScriptStatusDto.hpp"
 
 #include "APIClientImpl.hpp"
 #include <fstream>
@@ -78,6 +79,16 @@ ScriptInfo APIScheduler::getScript() const {
     si.variables = scriptVariablesFromDto(scriptDto->variables);
     return si;
 
+}
+
+ScriptStatus APIScheduler::getStatus() const {
+    auto response = impl->client()->getSchedulerStatus();
+    checkResponse(response);
+    auto status = response->readBodyToDto<oatpp::Object<ScriptStatusDto>>(impl->objectMapper());
+    if (!status || !status->name || !status->status) {
+        throw std::runtime_error("Invalid scheduler status response");
+    }
+    return {*status->name, static_cast<ScriptState>(*status->status)};
 }
 
 RuntimeInfo APIScheduler::getRuntimeInfo() const {

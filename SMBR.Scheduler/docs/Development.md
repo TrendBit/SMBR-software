@@ -49,7 +49,56 @@ Module commands wait for an API future, which can represent request completion r
 than completion of the physical operation. `stop()` requests cooperative cancellation;
 an in-flight future is not interrupted. Runtime completion may be published before
 hardware cleanup finishes, so a reported stopped state does not immediately guarantee
-that another run can start.
+that another run can start. Use `getStatus()` or `GET /scheduler/status` to distinguish
+that cleanup interval from a terminal state.
+
+## Lightweight script status
+
+`IScheduler::getStatus()` returns a `ScriptStatus` containing only `name` and the
+`ScriptState` enum. `Scheduler` reads these under `infoMutex`, without locking script
+parsing, copying runtime buffers, or inspecting the finish message. `APIScheduler`
+uses the dedicated endpoint:
+
+```http
+GET /scheduler/status
+```
+
+```json
+{"name":"testing|lights_on","status":"Running"}
+```
+
+The endpoint returns HTTP 200 for a valid status read, including when no script is
+selected. `status` is a string enum in JSON and in the generated OpenAPI schema:
+
+| Status | Meaning |
+| --- | --- |
+| `NoScript` | No script selected; `name` is an empty string. |
+| `Ready` | A valid script is selected and has not been started since selection. |
+| `Queued` | Start was accepted; the background worker has not begun execution. |
+| `Running` | Execution or its cleanup attempt is in progress. |
+| `Stopping` | Stop was requested for a queued/running script; execution or cleanup is still pending. |
+| `Finished` | Execution succeeded and its cleanup attempt has completed. |
+| `Stopped` | Execution was cooperatively cancelled and its cleanup attempt has completed. |
+| `Failed` | Execution raised an error and its cleanup attempt has completed. |
+
+Terminal states (`Finished`, `Stopped`, `Failed`) are published when selection or a
+new start can succeed. Cleanup retains its existing best-effort behavior. A stop
+request that arrives after successful execution does not turn that run into a
+cancelled run. Rejected selections and starts preserve the previous name and status.
+Selecting another script resets status to `Ready`; restarting transitions to `Queued`.
+
+For C++ callers:
+
+```cpp
+ScriptStatus current = scheduler.getStatus();
+if (current.status == ScriptState::Running) {
+    // current.name identifies the selected script.
+}
+```
+
+`/scheduler/runtime` remains available for output, stack, variables, and detailed
+finish information. Its response and legacy cancellation text (`Failed: Stopped`)
+are unchanged.
 
 ## Report events
 

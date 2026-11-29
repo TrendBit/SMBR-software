@@ -7,6 +7,7 @@
 #include "dto/ScriptProcessIdDto.hpp"
 #include "dto/ScriptRuntimeInfoDto.hpp"
 #include "dto/ScriptStartDto.hpp"
+#include "dto/ScriptStatusDto.hpp"
 
 #include "SMBR/IScheduler.hpp"
 #include "SMBR/IRecipes.hpp"
@@ -107,6 +108,22 @@ public:
     }
     ADD_CORS(stopScheduler)
     ENDPOINT("POST", "/scheduler/stop", stopScheduler);
+
+    ENDPOINT_INFO(getSchedulerStatus) {
+        info->summary = "Get selected script status";
+        info->addTag("Scheduler");
+        info->description =
+            "Lightweight polling endpoint returning only the selected script name and status. "
+            "States: NoScript, Ready, Queued, Running, Stopping, Finished, Stopped, Failed. "
+            "NoScript has an empty name. Terminal states are published after cleanup.";
+        auto example = ScriptStatusDto::createShared();
+        example->name = "testing|lights_on";
+        example->status = dto::ScriptStateEnum::Running;
+        info->addResponse<Object<ScriptStatusDto>>(Status::CODE_200, "application/json", "Selected script status")
+            .addExample("application/json", example);
+    }
+    ADD_CORS(getSchedulerStatus)
+    ENDPOINT("GET", "/scheduler/status", getSchedulerStatus);
 
     /**
      * @brief Retrieves the runtime info of the scheduler.

@@ -35,6 +35,7 @@ class Scheduler : public IScheduler {
         void stop() override;
 
         ScriptInfo getScript() const override;
+        ScriptStatus getStatus() const override;
         RuntimeInfo getRuntimeInfo() const override;
         
     private:
@@ -73,6 +74,7 @@ class Scheduler : public IScheduler {
 
         mutable std::mutex infoMutex;
         RuntimeInfo info;
+        ScriptState state = ScriptState::NoScript; // Protected by infoMutex.
 
         std::atomic_bool bgScriptStarted;
         std::atomic_bool bgScriptStopped;

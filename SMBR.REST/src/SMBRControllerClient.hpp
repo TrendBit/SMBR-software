@@ -26,6 +26,7 @@ class SMBRControllerClient : public oatpp::web::client::ApiClient {
   API_CALL("POST", "/scheduler/start", startScheduler, BODY_DTO(Object<ScriptStartDto>, body))
   API_CALL("POST", "/scheduler/stop", stopScheduler)
   API_CALL("GET", "/scheduler/runtime", getSchedulerInfo)
+  API_CALL("GET", "/scheduler/status", getSchedulerStatus)
 
 //TESTING CALLS
 

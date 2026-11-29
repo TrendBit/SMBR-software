@@ -94,6 +94,16 @@ std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> SchedulerControl
     });
 }
 
+std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> SchedulerController::getSchedulerStatus() {
+    return process(__FUNCTION__, [&](){
+        const auto status = scheduler_->getStatus();
+        auto dto = ScriptStatusDto::createShared();
+        dto->name = status.name;
+        dto->status = static_cast<dto::ScriptStateEnum>(status.status);
+        return createDtoResponse(Status::CODE_200, dto);
+    });
+}
+
 std::shared_ptr<oatpp::web::protocol::http::outgoing::Response> SchedulerController::getSchedulerInfo() {
     return process(__FUNCTION__, [&](){
         RuntimeInfo info = scheduler_->getRuntimeInfo();

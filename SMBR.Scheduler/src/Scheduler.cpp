@@ -44,6 +44,7 @@ Scheduler::~Scheduler(){
 void Scheduler::assignNewInfo(ActiveScript::Ptr as){
     std::scoped_lock lock(infoMutex);
     info.name = as->info.name;
+    state = ScriptState::Ready;
     info.processId = 0;
     info.started = false;
     info.stopped = false;
@@ -129,10 +130,11 @@ unsigned long long Scheduler::start(const ScriptVariables & variables){
         info.finishMessage.clear();
         info.stack.clear();
         info.variables = next.variables;
+        state = ScriptState::Queued;
+        bgScriptStopped = false;
     }
 
     LNOTICE("Scheduler") << "Sch [FG] start called" << LE;
-    bgScriptStopped = false;
     pendingScript = std::move(next);
 
     return pendingScript.processId;
@@ -140,7 +142,16 @@ unsigned long long Scheduler::start(const ScriptVariables & variables){
 void Scheduler::stop(){
     LNOTICE("Scheduler") << "Sch [FG] stop called" << LE;
     
+    std::scoped_lock lock(infoMutex);
     bgScriptStopped = true;
+    if (state == ScriptState::Queued || state == ScriptState::Running) {
+        state = ScriptState::Stopping;
+    }
+}
+
+ScriptStatus Scheduler::getStatus() const {
+    std::scoped_lock lock(infoMutex);
+    return {info.name, state};
 }
 
 RuntimeInfo Scheduler::getRuntimeInfo() const {
@@ -187,6 +198,7 @@ void Scheduler::run(){
         }
 
         if (as.script) {
+            ScriptState result = ScriptState::Finished;
             try {
 
                 {
@@ -199,6 +211,7 @@ void Scheduler::run(){
                     info.startTime.update();
                     info.stack.clear();
                     info.variables = as.variables;
+                    state = bgScriptStopped ? ScriptState::Stopping : ScriptState::Running;
                     LNOTICE("Scheduler") << "Sch [BG] script started: " << info << LE;
                 }
 
@@ -240,7 +253,14 @@ void Scheduler::run(){
                     LNOTICE("Scheduler") << "Sch [BG] script finished: " << info << LE;
                 }
 
+            } catch (const ScriptStoppedException & e) {
+                result = ScriptState::Stopped;
+                std::scoped_lock lock(infoMutex);
+                info.stopped = true;
+                info.finishMessage = "Failed: " + std::string(e.what());
+                LWARNING("Scheduler") << "Sch [BG] script stopped: " << info << LE;
             } catch (std::exception & e) {
+                result = ScriptState::Failed;
                 std::scoped_lock lock(infoMutex);
                 info.stopped = true;
                 std::string emsg = e.what();
@@ -255,7 +275,14 @@ void Scheduler::run(){
 
             }
 
-            bgScriptStarted = false;   
+            {
+                // Publish a terminal state only once cleanup is done and a new
+                // selection/start can succeed. Keep the usual script -> info lock order.
+                std::scoped_lock scriptLock(scriptMutex);
+                std::scoped_lock infoLock(infoMutex);
+                bgScriptStarted = false;
+                state = result;
+            }
 
             if (onScriptFinished) {
                 try {

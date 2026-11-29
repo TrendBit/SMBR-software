@@ -5,6 +5,7 @@
 #include <memory>
 #include <unordered_map>
 #include <stack>
+#include <stdexcept>
 #include <SMBR/Script.hpp>
 #include <SMBR/ISystemModule.hpp>
 #include <SMBR/ILedPanel.hpp>
@@ -47,6 +48,11 @@ class ParseContext {
         }
 };
 
+class ScriptStoppedException : public std::runtime_error {
+public:
+    ScriptStoppedException() : std::runtime_error("Stopped") {}
+};
+
 class RunContext {
     public:
         typedef std::shared_ptr<RunContext> Ptr;
@@ -67,7 +73,7 @@ class RunContext {
             if (stopCb) {
                 bool ret = stopCb();
                 if (ret) {
-                    throw std::runtime_error("Stopped");
+                    throw ScriptStoppedException();
                 }
             }
         }

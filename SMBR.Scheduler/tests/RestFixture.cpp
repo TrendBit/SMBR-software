@@ -44,6 +44,10 @@ void clientTest(int port) {
     APIScheduler client({"127.0.0.1", port});
     const std::string source = "arg $cycles 2\narg $delay 0\nmain:\n    loop $cycles\n        wait $delay\n";
     client.setScriptFromString({"client", source});
+    const auto selected = client.getStatus();
+    if (selected.name != "client" || selected.status != ScriptState::Ready) {
+        throw std::runtime_error("C++ client lost selected script status");
+    }
     if (client.getScript().variables != ScriptVariables{{"cycles", 2}, {"delay", 0}}) {
         throw std::runtime_error("C++ client lost defaults");
     }
@@ -53,7 +57,7 @@ void clientTest(int port) {
         bool completed = false;
         for (int i = 0; i < 300; ++i) {
             auto info = client.getRuntimeInfo();
-            if (info.processId == id && info.stopped) {
+            if (info.processId == id && info.stopped && client.getStatus().status == ScriptState::Finished) {
                 if (info.variables != ScriptVariables{{"cycles", expected}, {"delay", 0}} || info.finishMessage != "Successfully finished") {
                     throw std::runtime_error("C++ client lost effective values");
                 }

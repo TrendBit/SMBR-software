@@ -18,6 +18,22 @@ struct ScriptInfo {
     ScriptVariables variables;
 };
 
+enum class ScriptState {
+    NoScript,
+    Ready,
+    Queued,
+    Running,
+    Stopping,
+    Finished,
+    Stopped,
+    Failed
+};
+
+struct ScriptStatus {
+    std::string name;
+    ScriptState status = ScriptState::NoScript;
+};
+
 struct OutputLine {
     Poco::Timestamp time; 
     std::string message;
@@ -55,6 +71,8 @@ class IScheduler {
         virtual void setScriptFromFile(const std::string & filename) = 0;
 
         virtual ScriptInfo getScript() const = 0;
+        // Lightweight snapshot; does not copy script content or runtime buffers.
+        virtual ScriptStatus getStatus() const = 0;
         virtual RuntimeInfo getRuntimeInfo() const = 0;
 };
 

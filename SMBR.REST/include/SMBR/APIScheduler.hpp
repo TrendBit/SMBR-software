@@ -15,6 +15,7 @@ class APIScheduler : public IScheduler {
         void setScriptFromFile(const std::string & filename) override;
 
         ScriptInfo getScript() const override;
+        ScriptStatus getStatus() const override;
         RuntimeInfo getRuntimeInfo() const override;
         
     private:

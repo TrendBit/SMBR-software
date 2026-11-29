@@ -20,7 +20,7 @@ namespace {
             const char c = line[i];
             if (escaped) {
                 escaped = false;
-            } else if (quote && c == '\\') {
+            } else if (c == '\\') {
                 escaped = true;
             } else if (quote && c == quote) {
                 quote = 0;

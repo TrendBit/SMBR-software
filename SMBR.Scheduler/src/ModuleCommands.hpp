@@ -157,16 +157,7 @@ namespace Scripting {
         public:
             DisplayInput parse(ScriptLine l, const ScriptVariables & variables){
                 DisplayInput input;
-                if (l.noArgs()){
-                    input.message = "";
-                } else {
-                    input.message = "";
-                    for (int i = 0; i < l.args(); i++) {
-                        if (i > 0) input.message += " ";
-                        input.message += l.arg(i);
-                    }
-                    input.message = Poco::replace(input.message, "\"", "");
-                }
+                input.message = l.argAsText(variables);
                 return input;
             }
             std::future <bool> run(DisplayInput input, ISystemModule::Ptr m){

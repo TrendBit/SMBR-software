@@ -1,50 +1,102 @@
-# SMBR Scripting Language Documentation
+# SMBR scripting language
 
-## Overview
-This scripting language is designed for controlling a SMBR device capable of performing predefined actions such as lighting, measuring, and mixing. The language follows a structured indentation-based syntax similar to Python and supports basic loops and named blocks.
+Recipes control the reactor through device commands, loops, waits, and reusable named
+blocks. Numeric parameters let the same recipe run with different settings.
 
 ## Syntax
-- **Indentation-based structure**: Indentation (4 spaces) is used to define blocks and nested commands.
-- **Named blocks**: Each script consists of named blocks that define sequences of commands.
-- **Loops**: Only `loop` cycles are supported; conditional statements (`if/else`) are not included.
-- **No variables**: The language does not support variables or expressions.
-- **Predefined commands**: Only specific commands are allowed with fixed parameters.
 
-## Example Script
-```plaintext
+- Define an entry block named `main:` at indentation zero.
+- Indent commands and nested loop bodies with four spaces per level.
+- Call another block by writing its name as a command. Blocks share script parameters.
+- Write `loop`, without a colon, for repetition. There are no conditionals or arithmetic.
+- Use `#` for whole-line or trailing comments. A `#` inside quoted text is literal.
+- Arguments are separated by whitespace. Text commands join their arguments and remove
+  double quotes; there is no string interpolation or escape processing.
+
+```text
+arg $cycles 10       # Default repetition count
+arg $delay 2.5       # Seconds between samples
+arg $light 0.1       # Illumination intensity
+
 main:
-    print "testing script"
-    
-    for 3
-        print "next loop"
-        my_measure
-        wait 10000
+    temperature 25
+    loop $cycles
+        sample
+        wait $delay
+    print "Finished"
 
-    print "testing script done"
-
-my_measure:
-    illumination 0.1 0.1 0 0
-    heat 10
-    wait 1000
+sample:
+    illumination $light 0 0 0
+    mix 1 1200
+    wait 1
     illumination 0 0 0 0
 ```
 
+## Numeric parameters
+
+Declare parameters before the first named block, without indentation:
+
+```text
+arg $cycles 10
+arg $delay 2.5
+```
+
+Each declaration requires one finite numeric literal as its default. Names are
+case-sensitive and follow `$[A-Za-z_][A-Za-z0-9_]*`. Duplicate declarations, declarations
+inside or after named blocks, and defaults referring to another variable are rejected.
+
+Use `$name` in any numeric command argument: `loop $cycles`, `wait $delay`,
+`temperature $target`, or `pump $volume $flowrate`. Values are fixed for the entire run
+and visible in every named block. Assignment, expressions such as `$delay + 1`, and
+text substitution are not supported. `print "$delay"` prints the literal `$delay`.
+
+All declared parameters have defaults and can be omitted when starting a recipe.
+Every start merges its own overrides with the original defaults; overrides from a
+previous run are never reused. Unknown override names and undeclared numeric references
+are errors.
+
+Command constraints also apply to parameters. For example, a loop count must be an
+integer from 0 to 1,000,000: `cycles = 2.5` is rejected, while `cycles = 2.0` is accepted.
+NaN, infinity, and out-of-range values are rejected. Defaults and supplied values
+must satisfy the limits of each command that uses them. Invalid values are reported
+before the recipe runs, with the command and source line in the error message.
+
+## Choosing argument values
+
+When starting a recipe, you can supply values for its declared arguments. Use names
+without `$` when supplying these values; the `$` prefix belongs in the recipe itself.
+Arguments you leave out use their declared defaults.
+
+For the example above, choosing `cycles` as 4 and `delay` as 1.5 runs the loop four
+times with a 1.5-second wait after each sample. If you supply only `cycles`, the delay
+stays at its default of 2.5 seconds.
+
+Each run starts with the declared defaults and the values supplied for that run.
+Values from a previous run are not reused, and values remain fixed until the run ends.
+
 ## Commands
+
+Every numeric position below accepts a literal or a declared `$variable`.
 
 {{__COMMANDS__}}
 
-### Named Blocks
-Named blocks define reusable sequences of commands. They can be called from any other place in script (infinite recursion is not checked)
-- **Syntax**:
-```plaintext
-block_name:
-    command
-    command
-```
-- **Usage**:
-  - A named block can be executed by calling its name as a command.
+## Execution and stopping
 
-### Entry point
-There must be named block 'main' which is entry point for script  
+Commands run in order. Pumping and mixing can continue after the recipe advances to
+the next command. Setting a temperature chooses a target; it does not wait for that
+temperature to be reached. Use explicit `wait` commands where needed.
 
+Named blocks can call other named blocks. Direct and indirect recursion are rejected,
+and nesting is limited to 100 levels. Blocks do not take arguments, and recipes cannot
+import other recipe files.
 
+Stopping takes effect between commands or within about one second during a `wait`.
+A device command already in progress may need to finish first. Cancellation reports
+`Failed: Stopped`; normal completion reports `Successfully finished`.
+
+When a recipe finishes or is stopped, the reactor attempts to turn off illumination
+and heating and stop the cuvette pump, aerator, and mixer. Wait for the previous run
+to finish before selecting another recipe.
+
+During identification blinking, the latest illumination setting requested by the
+recipe is applied after blinking finishes.

@@ -82,11 +82,26 @@ ICommand::Ptr CommandFactory::create(Block::Ptr block, ParseContext::Ptr ctx){
 
         for (auto bn : ctx->script.blockNames()){
             if (bn == block->line.command()){
+                if (!block->line.noArgs()) {
+                    throw ArgumentException("Block '" + bn + "' takes no arguments in line " + std::to_string(block->line.lineNumber()));
+                }
                 return std::make_shared<NamedBlockCommand>(bn, ctx);
             }
         }
         
         throw ArgumentException("Command " + block->line.command() + " not found");
+    }
+    const auto & name = it->first;
+    if (name != "print" && name != "display") {
+        const auto & arguments = documentation.at(name).arguments;
+        size_t required = 0;
+        for (const auto & argument : arguments) {
+            if (argument.required) ++required;
+        }
+        const auto count = block->line.args();
+        if (count < required || count > arguments.size()) {
+            throw ArgumentException("Incorrect number of arguments for '" + name + "' in line " + std::to_string(block->line.lineNumber()));
+        }
     }
     return it->second(block, ctx);
 }

@@ -2,6 +2,8 @@
 
 This document describes how the SMBR.Scheduler library is built and how it works internally.
 For the scripting language itself (syntax, commands, examples) see [README.md](../README.md).
+For C++/REST integration, builds, tests, and documentation generation, see
+[Development.md](Development.md).
 
 ## Purpose
 

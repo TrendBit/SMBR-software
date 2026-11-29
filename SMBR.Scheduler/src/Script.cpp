@@ -8,6 +8,8 @@
 #include <cmath>
 #include <iomanip>
 #include <limits>
+#include <charconv>
+#include <cctype>
 
 
 ScriptLine::ScriptLine(){
@@ -80,6 +82,72 @@ int ScriptLine::argAsInt(int argNumber, int minValue, int maxValue, const Script
         throw ArgumentException("Value '" + arg(argNumber) + "' (" + std::to_string(value) + ") must be an integer for '" + command() + "' in line " + std::to_string(lineNumber_));
     }
     return static_cast<int>(value);
+}
+
+std::string ScriptLine::argAsText(const ScriptVariables & variables) const {
+    const auto location = " for '" + command() + "' in line " + std::to_string(lineNumber_);
+    const auto isSpace = [](char c) { return std::isspace(static_cast<unsigned char>(c)); };
+    const auto nameStart = [](char c) {
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_';
+    };
+    const auto namePart = [&](char c) { return nameStart(c) || (c >= '0' && c <= '9'); };
+
+    size_t position = 0;
+    while (position < lineContent_.size() && isSpace(lineContent_[position])) ++position;
+    while (position < lineContent_.size() && !isSpace(lineContent_[position])) ++position;
+
+    std::string result;
+    bool quoted = false;
+    bool pendingSpace = false;
+    const auto append = [&](const char * data, size_t size) {
+        if (pendingSpace && !result.empty()) result += ' ';
+        pendingSpace = false;
+        result.append(data, size);
+    };
+
+    while (position < lineContent_.size()) {
+        char c = lineContent_[position++];
+        if (c == '\\') {
+            if (position == lineContent_.size()) {
+                throw ArgumentException("Incomplete escape sequence" + location);
+            }
+            c = lineContent_[position++];
+            if (c != '$' && c != '\\' && c != '"') {
+                throw ArgumentException(std::string("Unsupported escape sequence '\\") + c + "'" + location);
+            }
+            append(&c, 1);
+        } else if (c == '"') {
+            quoted = !quoted;
+        } else if (!quoted && isSpace(c)) {
+            pendingSpace = true;
+        } else if (c == '$') {
+            const auto start = position;
+            if (position == lineContent_.size() || !nameStart(lineContent_[position])) {
+                throw ArgumentException("Expected a variable name after '$'; use '\\$' for a literal dollar sign" + location);
+            }
+            while (position < lineContent_.size() && namePart(lineContent_[position])) ++position;
+            const auto name = lineContent_.substr(start, position - start);
+            const auto it = variables.find(name);
+            if (it == variables.end()) {
+                throw ArgumentException("Undefined variable '$" + name + "'" + location);
+            }
+            if (!std::isfinite(it->second)) {
+                throw ArgumentException("Variable '$" + name + "' must be finite" + location);
+            }
+            char number[128];
+            const auto converted = std::to_chars(number, number + sizeof(number), it->second);
+            if (converted.ec != std::errc()) {
+                throw ArgumentException("Cannot format variable '$" + name + "'" + location);
+            }
+            append(number, static_cast<size_t>(converted.ptr - number));
+        } else {
+            append(&c, 1);
+        }
+    }
+    if (quoted) {
+        throw ArgumentException("Unterminated string literal" + location);
+    }
+    return result;
 }
 
 bool ScriptLine::empty() const {

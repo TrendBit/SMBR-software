@@ -23,6 +23,8 @@ class ScriptLine {
         double argAsDouble(int argNumber, double minValue, double maxValue, const ScriptVariables & variables = {}) const;
         float argAsFloat(int argNumber, float minValue, float maxValue, const ScriptVariables & variables = {}) const;
         int argAsInt(int argNumber, int minValue, int maxValue, const ScriptVariables & variables = {}) const;
+        // Render the text following the command, resolving variables and escapes.
+        std::string argAsText(const ScriptVariables & variables) const;
         //empty line
         bool empty() const;
         //just command without args

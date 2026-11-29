@@ -1,0 +1,103 @@
+"""Local-only integration tests; the fixture exposes no real device modules."""
+import json
+import math
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+
+def main():
+    fixture = sys.argv[1]
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    server = subprocess.Popen([fixture, str(port)], stdout=subprocess.DEVNULL)
+    base = f"http://127.0.0.1:{port}"
+
+    def request(method, path, body=None, status=200):
+        if body is not None and not isinstance(body, bytes):
+            body = json.dumps(body).encode()
+        req = urllib.request.Request(base + path, data=body, method=method,
+                                     headers={"Content-Type": "application/json"})
+        try:
+            response = urllib.request.urlopen(req, timeout=3)
+        except urllib.error.HTTPError as error:
+            response = error
+        with response:
+            text = response.read().decode()
+            assert response.code == status, (path, body, response.code, text)
+            return json.loads(text)
+
+    def finish(process_id):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            info = request("GET", "/scheduler/runtime")
+            if info["processId"] == process_id and info["stopped"]:
+                assert info["finalMessage"] == "Successfully finished", info
+                return info
+            time.sleep(0.01)
+        raise AssertionError("Script did not finish")
+
+    def assert_variables(actual, expected):
+        assert actual.keys() == expected.keys(), (actual, expected)
+        for name, value in expected.items():
+            # oatpp serializes doubles with 16 significant digits. Require double,
+            # rather than float32, accuracy without assuming bit-exact JSON round trips.
+            assert math.isclose(actual[name], value, rel_tol=1e-15, abs_tol=0), (name, actual, expected)
+
+    try:
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                request("GET", "/recipes")
+                break
+            except urllib.error.URLError:
+                assert server.poll() is None, "Fixture exited"
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.01)
+
+        source = "arg $cycles 2\narg $delay 0\narg $precise 1.2345678901234567\nmain:\n    loop $cycles\n        wait $delay\n"
+        defaults = {"cycles": 2, "delay": 0, "precise": 1.2345678901234567}
+        request("PUT", "/recipes/test", {"content": source})
+        assert_variables(request("GET", "/recipes/test")["variables"], defaults)
+        request("POST", "/scheduler/recipe/test")
+        assert_variables(request("GET", "/scheduler/recipe")["variables"], defaults)
+        baseline = request("GET", "/scheduler/runtime")
+        for body in [
+            b"{", b"null", b"[]", {"variables": 3}, {"variables": None}, {"cycles": 4},
+            {"variables": {"cycles": None}}, {"variables": {"cycles": True}},
+            {"variables": {"cycles": "3"}}, {"variables": {"cycles": 1.5}},
+            {"variables": {"cycles": -1}}, {"variables": {"delay": -1}},
+            {"variables": {"unknown": 1}}, {"variables": {"$cycles": 1}},
+            b'{"variables":{"cycles":1e999}}',
+        ]:
+            request("POST", "/scheduler/start", body, status=400)
+            assert request("GET", "/scheduler/runtime")["processId"] == baseline["processId"]
+
+        for body, expected in [
+            ({"variables": {"cycles": 4}}, 4),
+            (None, 2), ({}, 2), ({"variables": {}}, 2),
+        ]:
+            process_id = request("POST", "/scheduler/start", body)["processId"]
+            queued = request("GET", "/scheduler/runtime")
+            assert queued["processId"] == process_id
+            assert_variables(queued["variables"], dict(defaults, cycles=expected))
+            assert finish(process_id)["variables"] == queued["variables"]
+
+        subprocess.run([fixture, "--client", str(port)], check=True, timeout=15)
+        print("REST variable tests passed")
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait()
+
+
+if __name__ == "__main__":
+    main()

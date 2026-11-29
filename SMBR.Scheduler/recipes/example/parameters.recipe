@@ -1,0 +1,8 @@
+arg $cycles 3       # Optional repetition count
+arg $delay 0.25     # Optional delay in seconds
+
+main:
+    loop $cycles
+        print "Cycle"
+        wait $delay
+    print "Finished"

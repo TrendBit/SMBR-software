@@ -1,7 +1,7 @@
 #include "APIClientImpl.hpp"
 #include "oatpp/macro/component.hpp"
 
-APIClientImpl::APIClientImpl(APIClientParams params){
+APIClientImpl::APIClientImpl(APIClientParams params) : params(params) {
     
     om = std::make_shared<oatpp::json::ObjectMapper>();
     requestExecutor = createOatppExecutor();

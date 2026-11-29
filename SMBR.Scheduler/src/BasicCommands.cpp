@@ -103,10 +103,7 @@ void WaitCommand::run(RunContext::Ptr rctx){
 
 PrintCommand::PrintCommand(Block::Ptr block, ParseContext::Ptr pctx){
     line = block->line.lineNumber();
-    for (int i = 0; i < block->line.args(); i++) {
-        content += block->line.arg(i) + " ";
-    }
-    Poco::replaceInPlace(content, "\"", "");
+    content = block->line.argAsText(pctx->variables);
 }
 
 void PrintCommand::run(RunContext::Ptr rctx){

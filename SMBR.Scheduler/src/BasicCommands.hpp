@@ -70,4 +70,16 @@ class PrintCommand : public ICommand {
         std::string content;
 };
 
+class EventCommand : public ICommand {
+    public:
+        EventCommand(Block::Ptr block, ParseContext::Ptr pctx);
+        void run(RunContext::Ptr rctx) override;
+        std::string name() const override {
+            return "event (line " + std::to_string(line) + ")";
+        }
+    private:
+        int line;
+        std::string content;
+};
+
 void registerBasicBlocks(CommandFactory & f);

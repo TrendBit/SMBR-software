@@ -23,7 +23,7 @@ basic control flow. The library provides:
 | `Parser` | [Parser.cpp](../src/Parser.cpp) | Converts plain text into a `Script` / `Block` tree. |
 | `Script` / `ScriptLine` / `Block` | [Script.hpp](../include/SMBR/Script.hpp), [Script.cpp](../src/Script.cpp) | Parsed representation: blocks with lines, tokens, argument accessors. |
 | `Interpreter` / `CommandFactory` / `ICommand` | [Interpreter.hpp](../include/SMBR/Interpreter.hpp), [Interpreter.cpp](../src/Interpreter.cpp) | Builds an executable command tree from blocks; central command registry. |
-| Basic commands | [BasicCommands.cpp](../src/BasicCommands.cpp) | `loop`, `wait`, `print`, nested/named block commands. |
+| Basic commands | [BasicCommands.cpp](../src/BasicCommands.cpp) | `loop`, `wait`, `print`, `event`, nested/named block commands. |
 | Module commands | [ModuleCommands.cpp](../src/ModuleCommands.cpp), [ModuleCommands.hpp](../src/ModuleCommands.hpp) | Device commands mapped onto `ISystemModule` calls. |
 | `Scheduler` | [Scheduler.hpp](../include/SMBR/Scheduler.hpp), [Scheduler.cpp](../src/Scheduler.cpp) | Orchestration: upload, start/stop, background execution thread, runtime info. |
 | `Recipes` | [Recipes.hpp](../include/SMBR/Recipes.hpp), [Recipes.cpp](../src/Recipes.cpp) | CRUD operations for recipe files on disk. |
@@ -76,7 +76,7 @@ RuntimeInfo <- effective values, stack updates, output, finish status
 one build, merging overrides through `Script::resolveVariables()` and rejecting unknown
 names and non-finite values. Numeric `ScriptLine` accessors resolve `$name` through this
 map and preserve command-specific ranges and integer requirements. `argAsText()` binds
-references in `print` and `display` text using the same map and handles escaped dollars,
+references in `print`, `display`, and `event` text using the same map and handles escaped dollars,
 backslashes, and double quotes in a single pass. Quoted whitespace is preserved.
 
 An uploaded `ActiveScript` holds the source/parsed blocks and default metadata. Each
@@ -103,6 +103,9 @@ generate Markdown docs from this metadata.
   request interrupts a wait within at most 1 second.
 - `PrintCommand` — binds its text through `argAsText()` and forwards the rendered text
   to the output callback during execution. Display text uses the same renderer.
+- `EventCommand` — binds its text through `argAsText()` and calls the pure virtual
+  `system->reporting()->reportEvent()` with source `Scheduler`. The reporting service queues delivery
+  to registered report channels on a separate worker; events do not enter print output.
 - Module commands (template `ModuleCommand<Impl, Input>`) — each `Impl` defines
   `parse()` (build time) and `run()` (execution time). `run()` invokes the corresponding
   `ISystemModule` method asynchronously, waits for the result and throws

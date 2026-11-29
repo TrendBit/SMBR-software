@@ -34,6 +34,9 @@ public:
     std::future <AvailableModules> getAvailableModules() override {
         return t.template transform<AvailableModules>(Modules::Core, "getAvailableModules", m->getAvailableModules());
     }
+    IReporting::Ptr reporting() override {
+        return m->reporting();
+    }
     std::shared_ptr <ISensorModule> sensorModule() override {
         return sensor;
     }

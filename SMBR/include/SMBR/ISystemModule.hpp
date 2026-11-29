@@ -14,13 +14,15 @@
 #include "IPumpsModule.hpp"
 #include "ICommonModule.hpp"
 #include "IModuleIssues.hpp"
-
+#include "IReporting.hpp"
 
 class ISystemModule {
     public:
         typedef std::shared_ptr <ISystemModule> Ptr;
         
         virtual ~ISystemModule() = default;
+
+        virtual IReporting::Ptr reporting() = 0;
 
         typedef std::vector <ModuleID> AvailableModules;
         virtual std::future <AvailableModules> getAvailableModules() = 0;
@@ -38,4 +40,3 @@ class ISystemModule {
 };
 
 std::ostream& operator<<(std::ostream& os, const ISystemModule::AvailableModules& modules);
-

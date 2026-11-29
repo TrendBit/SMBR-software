@@ -1,14 +1,17 @@
 #pragma once
 
 #include <SMBR/ISystemModule.hpp>
+#include <SMBR/ReportChannels.hpp>
 #include <SMBR/ILedPanel.hpp>
 #include <array>
 #include <mutex>
 #include <stdexcept>
+#include <utility>
 
 // Script tests never contact hardware. Cleanup stops at the first control call.
 class TestSystem final : public ISystemModule {
 public:
+    IReporting::Ptr reporting() override { return reporting_; }
     std::future<AvailableModules> getAvailableModules() override { throw std::runtime_error("No hardware in test"); }
     std::shared_ptr<ISensorModule> sensorModule() override { return {}; }
     std::shared_ptr<IControlModule> controlModule() override { throw std::runtime_error("No hardware in test"); }
@@ -17,6 +20,8 @@ public:
     std::shared_ptr<IModuleIssues> issues() override { return {}; }
     std::shared_ptr<ICommonModule> commonModule(ModuleID) override { return {}; }
     std::set<ModuleID> existing() override { return {}; }
+private:
+    IReporting::Ptr reporting_ = std::make_shared<ReportChannels>();
 };
 
 class TestLedPanel final : public ILedPanel {

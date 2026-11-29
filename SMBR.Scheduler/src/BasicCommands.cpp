@@ -1,4 +1,5 @@
 #include "BasicCommands.hpp"
+#include <SMBR/Exceptions.hpp>
 #include "SMBR/CallAtStartup.hpp"
 #include <Poco/Thread.h>
 #include <Poco/String.h>
@@ -115,7 +116,34 @@ void PrintCommand::run(RunContext::Ptr rctx){
     }
 }
 
+EventCommand::EventCommand(Block::Ptr block, ParseContext::Ptr pctx)
+    : line(block->line.lineNumber()) {
+    if (block->line.noArgs()) {
+        throw ArgumentException("Missing message for 'event' in line " + std::to_string(line));
+    }
+    content = block->line.argAsText(pctx->variables);
+}
+
+void EventCommand::run(RunContext::Ptr rctx) {
+    LTRACE("Scheduler") << "Sch run " << name() << LE;
+    rctx->stack->updateTop(line);
+    if (!rctx->module) {
+        throw std::runtime_error("Module is null");
+    }
+    rctx->module->reporting()->reportEvent({"Scheduler", content});
+}
+
 void registerBasicBlocks(CommandFactory & f){
+    {
+        CommandInfo info(
+            "event",
+            {{"message", "Event text to send to the configured report channels"}},
+            "Raise an asynchronous report event with source Scheduler. Expands declared $name arguments and supports the same escapes as print. If no report channels are configured, the event is discarded."
+        );
+        f.registerCommand(info, [](Block::Ptr block, ParseContext::Ptr ctx) {
+            return std::make_shared<EventCommand>(block, ctx);
+        });
+    }
     {
         CommandInfo info(
             "loop",

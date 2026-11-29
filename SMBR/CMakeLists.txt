@@ -3,10 +3,13 @@ project(SMBR)
 
 set(CMAKE_CXX_STANDARD 17)
 
+find_package(Threads REQUIRED)
+
 add_library(${PROJECT_NAME}
   src/Exceptions.cpp
   src/ICoreModule.cpp
   src/ISystemModule.cpp
+  src/ReportChannels.cpp
   src/IScheduler.cpp
   src/SMBR.cpp
   src/Log.cpp
@@ -21,5 +24,6 @@ target_include_directories(${PROJECT_NAME}
 
 target_link_libraries(${PROJECT_NAME}
   PUBLIC PocoFoundation
+  PUBLIC Threads::Threads
 )
 

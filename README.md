@@ -19,6 +19,7 @@ For cross compilation si required to install toolchain. This toolchain can be ob
 - `SMBR.Can.Codes` - Library, Basic CAN codes (git submodule)
 - `SMBR.Can.Modules` - Real CAN module interface implementation
 - `SMBR.Scheduler` - Library, Script parser and interpreter
+- [`SMBR.Report`](SMBR.Report/README.md) - Library, journal output channel for system event reporting
 - `SMBR.REST` - Library, Oatpp based REST server implementation
 - `SMBR.Services`
     - `reactor-api-server` - Executable Api server - REST service - contains main.cpp
@@ -56,6 +57,9 @@ This variant is mainly used for testing on local machine without real SMPBR devi
 - OATPP-Swagger 1.4.0
 - SocketCAN
 - Poco
+- pkg-config and libsystemd development headers for journal reporting
+- Node.js 22 (at least 22.12) and npm for the web-control build. The web submodule's
+  `.nvmrc` specifies Node 22.
 
 ### Installing Dependencies for Native build
 1. Install CMake:
@@ -85,6 +89,10 @@ This variant is mainly used for testing on local machine without real SMPBR devi
 5. Install Poco libraries:
     ```sh
     sudo apt-get install libpoco-dev
+    ```
+6. Install journal reporting dependencies:
+    ```sh
+    sudo apt-get install pkg-config libsystemd-dev
     ```
 
 ### Building the Project

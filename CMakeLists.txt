@@ -60,6 +60,7 @@ message(STATUS "SW_GIT_DIRTY: ${SW_GIT_DIRTY}")
 
 #build libraries in subdirectories
 add_subdirectory(SMBR)
+add_subdirectory(SMBR.Report)
 add_subdirectory(SMBR.Can/Codes)
 add_subdirectory(SMBR.Can/Modules)
 add_subdirectory(SMBR.Virtual)
@@ -94,4 +95,5 @@ add_subdirectory(SMBR.Utilities/reactor-script-can)
 add_subdirectory(SMBR.Utilities/script-doc-generator)
 
 #tests
+#add_subdirectory(SMBR.Tests/test-arguments)
 #add_subdirectory(SMBR.Utilities/scheduler)

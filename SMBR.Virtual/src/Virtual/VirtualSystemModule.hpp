@@ -9,6 +9,8 @@ public:
 
     VirtualSystemModule();
 
+    IReporting::Ptr reporting() override;
+
     std::future <AvailableModules> getAvailableModules() override;
     std::shared_ptr <ISensorModule> sensorModule() override;
     std::shared_ptr <IControlModule> controlModule() override;
@@ -23,5 +25,6 @@ private:
     std::shared_ptr <ICoreModule> core;
     std::map <Instance, std::shared_ptr <IPumpsModule> > pumps;
     std::map <ModuleID, std::shared_ptr<ICommonModule> > common;
+    IReporting::Ptr reporting_;
 };
 

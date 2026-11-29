@@ -9,6 +9,8 @@ class CanSystemModule : public ISystemModule {
 public:
     CanSystemModule(ICanChannel::Ptr channel, std::shared_ptr<IModuleIssues> issues);
 
+    IReporting::Ptr reporting() override;
+
     std::future <AvailableModules> getAvailableModules() override;
     std::shared_ptr <ISensorModule> sensorModule() override;
     std::shared_ptr <IControlModule> controlModule() override;
@@ -35,5 +37,6 @@ private:
     ICanChannel::Ptr channel;
     std::shared_ptr<IModuleIssues> issues_;
     
+    IReporting::Ptr reporting_;
 };
 

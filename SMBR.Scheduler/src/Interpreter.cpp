@@ -92,7 +92,7 @@ ICommand::Ptr CommandFactory::create(Block::Ptr block, ParseContext::Ptr ctx){
         throw ArgumentException("Command " + block->line.command() + " not found");
     }
     const auto & name = it->first;
-    if (name != "print" && name != "display") {
+    if (name != "print" && name != "display" && name != "event") {
         const auto & arguments = documentation.at(name).arguments;
         size_t required = 0;
         for (const auto & argument : arguments) {

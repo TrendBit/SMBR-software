@@ -1,4 +1,5 @@
 #include "CanSystemModule.hpp"
+#include <SMBR/ReportChannels.hpp>
 
 #include <iostream>       // std::cout
 #include <future>         // std::async, std::future
@@ -19,7 +20,7 @@
 
 CanSystemModule::CanSystemModule(ICanChannel::Ptr channel,
                                  std::shared_ptr<IModuleIssues> issues)
-    : channel(channel), issues_(issues) {
+    : channel(channel), issues_(issues), reporting_(std::make_shared<ReportChannels>()) {
 
     std::lock_guard<std::mutex> lock(m);    
     refresh();
@@ -223,4 +224,8 @@ std::set <ModuleID> CanSystemModule::existing() {
         ret.insert(m.first);
     }
     return ret;
+}
+
+IReporting::Ptr CanSystemModule::reporting() {
+    return reporting_;
 }

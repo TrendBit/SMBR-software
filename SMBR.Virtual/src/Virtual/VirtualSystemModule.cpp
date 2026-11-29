@@ -1,4 +1,5 @@
 #include "VirtualSystemModule.hpp"
+#include <SMBR/ReportChannels.hpp>
 #include "VirtualCoreModule.hpp"
 #include "VirtualControlModule.hpp"
 #include "VirtualSensorModule.hpp"
@@ -9,7 +10,7 @@
 #include <future>         // std::async, std::future
 #include "Random.hpp"
 
-VirtualSystemModule::VirtualSystemModule(){
+VirtualSystemModule::VirtualSystemModule() : reporting_(std::make_shared<ReportChannels>()) {
     core = std::make_shared<VirtualCoreModule>();
     control = std::make_shared<VirtualControlModule>();
     sensor = std::make_shared<VirtualSensorModule>();
@@ -79,4 +80,6 @@ std::shared_ptr<IModuleIssues> VirtualSystemModule::issues() {
         return nullptr; 
     }
 
-
+IReporting::Ptr VirtualSystemModule::reporting() {
+    return reporting_;
+}

@@ -1,0 +1,7 @@
+arg $cycles 3
+
+main:
+    loop $cycles
+        event "Cycle starts"
+        event "Configured cycles: $cycles"
+    event "Finished $cycles cycles"

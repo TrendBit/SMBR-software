@@ -28,7 +28,7 @@ Loading a script parses its declarations and validates the command tree reachabl
 builds a fresh executable tree, and validates numeric arguments before queueing the run.
 Commands retain their bound inputs; execution does not evaluate variable expressions.
 
-`ScriptLine::argAsText()` renders `print` and `display` text from the same effective
+`ScriptLine::argAsText()` renders `print`, `display`, and `event` text from the same effective
 variable map. String references and escape sequences are resolved during command-tree
 construction, both for default validation at load time and with overrides at start.
 Undefined references, malformed escapes, and unclosed quotes raise `ArgumentException`
@@ -50,6 +50,27 @@ than completion of the physical operation. `stop()` requests cooperative cancell
 an in-flight future is not interrupted. Runtime completion may be published before
 hardware cleanup finishes, so a reported stopped state does not immediately guarantee
 that another run can start.
+
+## Report events
+
+The `event` command binds its text during command-tree construction, then calls
+`system->reporting()->reportEvent({"Scheduler", text})` during execution. It does not
+append to `RuntimeInfo.output`. Loading and validating a script never emits an
+event. Missing messages, undefined references, and malformed string syntax are
+reported before the run starts; an explicitly quoted empty message is allowed.
+
+`IReporting` declares `reportEvent(Event)` and the channel registration methods
+as pure virtual. `ISystemModule` exposes the pure virtual `reporting()` accessor.
+CAN and virtual systems return their shared `ReportChannels` implementation;
+the proxy forwards the accessor to its wrapped system. Configure destinations with
+`system->reporting()->registerReportChannel`, for example with a `JournalReportChannel`. No output
+channel is added automatically by the scripting command. See the
+[reporting developer guide](../../SMBR.Report/README.md) for channel setup,
+queueing, delivery, and error handling.
+
+The example recipe is [events.recipe](../recipes/example/events.recipe).
+`scheduler-events` tests the recipe through the production virtual system,
+argument overrides, escaped text, validation errors, and scheduler execution.
 
 ## REST integration
 

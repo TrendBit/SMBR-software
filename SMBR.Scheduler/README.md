@@ -10,7 +10,7 @@ blocks. Numeric parameters let the same recipe run with different settings.
 - Call another block by writing its name as a command. Blocks share script parameters.
 - Write `loop`, without a colon, for repetition. There are no conditionals or arithmetic.
 - Use `#` for whole-line or trailing comments. A `#` inside quoted text is literal.
-- Use double quotes around text to preserve spaces. `print` and `display` expand
+- Use double quotes around text to preserve spaces. `print`, `display`, and `event` expand
   `$name` references and support the escape sequences described below.
 
 ```text
@@ -47,7 +47,7 @@ inside or after named blocks, and defaults referring to another variable are rej
 
 Use `$name` in any numeric command argument: `loop $cycles`, `wait $delay`,
 `temperature $target`, or `pump $volume $flowrate`. Values are fixed for the entire run
-and visible in every named block. They can also appear in `print` and `display` text.
+and visible in every named block. They can also appear in `print`, `display`, and `event` text.
 Assignment and arithmetic expressions such as `$delay + 1` are not supported.
 
 All declared parameters have defaults and can be omitted when starting a recipe.
@@ -93,6 +93,29 @@ unquoted words is joined with a single space. Escape processing happens once, so
 An unescaped `$` must be followed by a declared name. Unknown names, unsupported or
 incomplete escape sequences, and unclosed double quotes are reported before execution.
 
+## Report events
+
+Use `event` to send a message to the reactor's configured report channels:
+
+```text
+arg $cycles 3
+
+main:
+    loop $cycles
+        event "Cycle starts"
+        wait 1
+    event "Finished $cycles cycles"
+```
+
+Events use source `Scheduler`. Their text supports the same argument references,
+escapes, and quoting as `print`. A message is required; `event ""` sends an empty
+message. Events are separate from the recipe's printed output.
+
+Reporting happens asynchronously: the recipe continues after queueing the event
+and does not wait for the output channel to finish. Output depends on the channels
+configured for the reactor, such as the journal. If no channels are configured,
+the event is discarded.
+
 ## Choosing argument values
 
 When starting a recipe, you can supply values for its declared arguments. Use names
@@ -115,6 +138,7 @@ Every numeric position below accepts a literal or a declared `$variable`.
 | `loop [times]` | Repeat the indented body. Count is an integer from 0 to 1,000,000; omitted means forever. |
 | `wait seconds` | Pause for 0–86,400 seconds, including fractional seconds. |
 | `print text...` | Append text to script output and write it to the console. |
+| `event text...` | Queue a report event with source `Scheduler` for the configured output channels. Supports argument references and escapes. |
 | `display text...` | Set OLED custom text. No arguments clears the custom message. |
 | `illumination i0 i1 i2 i3` | Set four LED intensities, each from 0 to 1. |
 | `temperature target` | Set target temperature from −10 to 60 °C. |

@@ -10,7 +10,11 @@
 #include "interceptors/ResponseInterceptor.hpp"
 #include "interceptors/ErrorHandler.hpp"
 #include "interceptors/ManagerControlGuard.hpp"
+#include "interceptors/RecipeRunGuard.hpp"
 #include "ControlledState.hpp"
+#include "SMBR/IScheduler.hpp"
+
+#include <utility>
 
 /**
  * @class AppComponent
@@ -21,14 +25,18 @@
 class AppComponent {
 private:
   std::shared_ptr<ControlledState> m_controlledState;
+  std::shared_ptr<IScheduler> m_scheduler;
 
 public:
 
   /**
    * @param controlledState Shared "controlled by manager" flag, consulted by ManagerControlGuard.
+   * @param scheduler Scheduler whose run state is consulted by RecipeRunGuard.
    */
-  explicit AppComponent(const std::shared_ptr<ControlledState>& controlledState)
+  explicit AppComponent(const std::shared_ptr<ControlledState>& controlledState,
+                        std::shared_ptr<IScheduler> scheduler)
     : m_controlledState(controlledState)
+    , m_scheduler(std::move(scheduler))
   {}
 
   /**
@@ -106,6 +114,7 @@ public:
     auto connectionHandler = oatpp::web::server::HttpConnectionHandler::createShared(router);
     connectionHandler->setErrorHandler(std::make_shared<CustomErrorHandler>(mapper));
     connectionHandler->addRequestInterceptor(std::make_shared<ManagerControlGuard>(m_controlledState, mapper));
+    connectionHandler->addRequestInterceptor(std::make_shared<RecipeRunGuard>(m_scheduler, mapper));
     return connectionHandler;
   }());
 

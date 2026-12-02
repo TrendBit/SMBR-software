@@ -122,6 +122,8 @@ public:
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Successfully started reactor-web-control-ts.service"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_404, "application/json", "Service unit not found")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Unit 'reactor-core-module.service' not found"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_409, "application/json", "A recipe is running")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Cannot change device configuration or services while a recipe is running"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_500, "application/json", "Failed to query or act on the service via systemctl")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Failed to start service: systemctl exited with code 1"}}));
     }
@@ -141,6 +143,8 @@ public:
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Successfully stopped reactor-web-control-ts.service"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_404, "application/json", "Service unit not found")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Unit 'reactor-core-module.service' not found"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_409, "application/json", "A recipe is running")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Cannot change device configuration or services while a recipe is running"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_500, "application/json", "Failed to query or act on the service via systemctl")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Failed to stop service: systemctl exited with code 1"}}));
     }
@@ -159,6 +163,8 @@ public:
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Successfully restarted reactor-core-module.service"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_404, "application/json", "Service unit not found")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Unit 'reactor-core-module.service' not found"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_409, "application/json", "A recipe is running")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Cannot change device configuration or services while a recipe is running"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_500, "application/json", "Failed to query or act on the service via systemctl")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Failed to restart service: systemctl exited with code 1"}}));
     }
@@ -176,6 +182,8 @@ public:
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Successfully enabled reactor-database-export.service"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_404, "application/json", "Service unit not found")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Unit 'reactor-core-module.service' not found"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_409, "application/json", "A recipe is running")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Cannot change device configuration or services while a recipe is running"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_500, "application/json", "Failed to query or act on the service via systemctl")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Failed to enable service: systemctl exited with code 1"}}));
     }
@@ -193,6 +201,8 @@ public:
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Successfully disabled reactor-database-export.service"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_404, "application/json", "Service unit not found")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Unit 'reactor-core-module.service' not found"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_409, "application/json", "A recipe is running")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Cannot change device configuration or services while a recipe is running"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_500, "application/json", "Failed to query or act on the service via systemctl")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Failed to disable service: systemctl exited with code 1"}}));
     }
@@ -216,6 +226,8 @@ public:
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Update image uploaded. Installation in progress, check /services/swupdate/logs"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_400, "application/json", "Empty request body or SWUpdate rejected the uploaded file as invalid")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Invalid request body: SWUpdate rejected the update image (HTTP 400)"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_409, "application/json", "A recipe is running")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Cannot change device configuration or services while a recipe is running"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_500, "application/json", "Failed to reach SWUpdate's web UI")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Failed to retrieve triggerSwUpdate: Failed to connect to SWUpdate's web UI"}}));
     }

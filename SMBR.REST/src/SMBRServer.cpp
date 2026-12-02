@@ -41,11 +41,6 @@ void SMBRServer::run()
     oatpp::Environment::init();
 
     auto controlledState = std::make_shared<ControlledState>();
-    AppComponent components(controlledState);
-
-    OATPP_COMPONENT(std::shared_ptr<oatpp::web::server::HttpRouter>, router);
-    OATPP_COMPONENT(std::shared_ptr<oatpp::web::mime::ContentMappers>, contentMappers);
-
     auto ledPanel = std::make_shared<LedPanelService>(systemModule);
     auto scheduler = std::make_shared<Scheduler>(systemModule, [controlledState]() {
         if (controlledState->get().active) {
@@ -53,6 +48,12 @@ void SMBRServer::run()
             controlledState->set("", false);
         }
     }, ledPanel);
+
+    AppComponent components(controlledState, scheduler);
+
+    OATPP_COMPONENT(std::shared_ptr<oatpp::web::server::HttpRouter>, router);
+    OATPP_COMPONENT(std::shared_ptr<oatpp::web::mime::ContentMappers>, contentMappers);
+
     auto recipes = std::make_shared<Recipes>("/data/recipes/", "/home/reactor/recipes/");
 
     std::vector<std::shared_ptr<oatpp::web::server::api::ApiController>> controllers = {

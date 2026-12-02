@@ -108,6 +108,8 @@ public:
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Hostname set to 'smpbr01'. Device is rebooting for the change to take effect."}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_400, "application/json", "Invalid hostname")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Invalid request body: hostname must be 1-8 characters long and contain only letters, digits, hyphens and underscores"}}));
+        info->addResponse<Object<MessageDto>>(Status::CODE_409, "application/json", "A recipe is running")
+            .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Cannot change device configuration or services while a recipe is running"}}));
         info->addResponse<Object<MessageDto>>(Status::CODE_500, "application/json", "Failed to set hostname or trigger reboot")
             .addExample("application/json", oatpp::Fields<oatpp::String>({{"message", "Failed to set hostname: Failed to open /data/etc/hostname for writing"}}));
     }
